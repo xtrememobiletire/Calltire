@@ -80,7 +80,7 @@ export default function Dashboard() {
               action={
                 <Link
                   to="/jobs"
-                  className="rounded-sm text-[13px] font-medium text-slate-600 underline-offset-2 hover:text-slate-900 hover:underline focus-visible:outline-2 focus-visible:outline-slate-900"
+                  className="-my-1 inline-block rounded-sm py-1 text-[13px] font-medium text-slate-600 underline-offset-2 hover:text-slate-900 hover:underline focus-visible:outline-2 focus-visible:outline-slate-900"
                 >
                   All jobs
                 </Link>

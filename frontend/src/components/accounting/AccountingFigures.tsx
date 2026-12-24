@@ -21,7 +21,7 @@ export function FigureStrip({ figures, isLoading, isError }: FiguresProps) {
   return (
     <dl
       aria-busy={isLoading}
-      className={`${GRID} grid-cols-1 ${figures.length === 3 ? 'md:grid-cols-3' : 'sm:grid-cols-2 xl:grid-cols-4'}`}
+      className={`${GRID} grid-cols-1 ${figures.length === 3 ? 'lg:grid-cols-3' : 'sm:grid-cols-2 xl:grid-cols-4'}`}
     >
       {figures.map(({ label, value, note, isLoss }) => (
         <div

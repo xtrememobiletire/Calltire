@@ -123,7 +123,7 @@ export default function FleetJobs() {
       label: 'Bookings to verify',
       value: counters.unverified,
       note: (
-        <Link to="/bookings" className="rounded-sm underline underline-offset-2 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-slate-900">
+        <Link to="/bookings" className="-my-1.5 inline-block rounded-sm py-1.5 underline underline-offset-2 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-slate-900">
           Open bookings
         </Link>
       ),
