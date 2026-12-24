@@ -113,7 +113,7 @@ export default function MainLayout() {
   };
 
   return (
-    <div className="flex min-h-screen w-full overflow-x-hidden bg-slate-50 text-slate-900 font-sans antialiased">
+    <div className="flex min-h-screen w-full overflow-x-clip bg-slate-50 text-slate-900 font-sans antialiased">
       <Sidebar 
         isOpen={isMobileMenuOpen} 
         onClose={() => setIsMobileMenuOpen(false)}

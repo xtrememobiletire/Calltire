@@ -268,7 +268,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false }: Sideba
       )}
 
       <aside 
-        className={`fixed inset-y-0 left-0 md:relative h-[100dvh] max-h-[100dvh] bg-white border-r border-slate-200 flex flex-col z-50 transition-all duration-200 shrink-0 select-none shadow-2xl md:shadow-none ${
+        className={`fixed inset-y-0 left-0 md:sticky h-[100dvh] max-h-[100dvh] bg-white border-r border-slate-200 flex flex-col z-50 transition-all duration-200 shrink-0 select-none shadow-2xl md:shadow-none ${
           isOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
         } ${isCollapsed ? 'md:w-20' : 'md:w-64'} w-72 max-w-[85vw]`}
       >
