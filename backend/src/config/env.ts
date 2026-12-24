@@ -22,6 +22,7 @@ export const config = {
     API_KEY: process.env.TELNYX_API_KEY || '',
     PUBLIC_KEY: process.env.TELNYX_PUBLIC_KEY || '',
     CONNECTION_ID: process.env.TELNYX_CONNECTION_ID || '',
+    SIP_DOMAIN: process.env.TELNYX_SIP_DOMAIN || 'sip.telnyx.com',
   },
   GOOGLE_MAPS_API_KEY: process.env.GOOGLE_MAPS_API_KEY || '',
   MAPBOX_ACCESS_TOKEN: process.env.MAPBOX_ACCESS_TOKEN || process.env.VITE_MAPBOX_ACCESS_TOKEN || '',

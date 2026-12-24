@@ -38,7 +38,7 @@ async function main() {
   // 1. Ensure Standard Staff Users exist and have accurate coordinates / permissions
   const users = [
     {
-      email: 'admin@calltire.com',
+      email: 'admin@calltire.net',
       fullName: 'Super Admin',
       role: 'ADMIN' as const,
       countryCode: 'CA' as const,
@@ -47,7 +47,7 @@ async function main() {
       canApprovePayouts: true,
     },
     {
-      email: 'gm@xtremecrm.com',
+      email: 'gm@calltire.net',
       fullName: 'General Manager',
       role: 'GENERAL_MANAGER' as const,
       countryCode: 'CA' as const,
@@ -56,7 +56,7 @@ async function main() {
       canApprovePayouts: true,
     },
     {
-      email: 'agent@xtremecrm.com',
+      email: 'agent@calltire.net',
       fullName: 'Sarah Agent',
       role: 'CALL_AGENT' as const,
       countryCode: 'CA' as const,
@@ -64,7 +64,7 @@ async function main() {
       isAgentActive: true,
     },
     {
-      email: 'dispatcher@xtremecrm.com',
+      email: 'dispatcher@calltire.net',
       fullName: 'Dave Dispatcher',
       role: 'DISPATCHER' as const,
       countryCode: 'CA' as const,
@@ -72,7 +72,7 @@ async function main() {
       isAgentActive: false,
     },
     {
-      email: 'driver@xtremecrm.com',
+      email: 'driver@calltire.net',
       fullName: 'Dan Driver',
       role: 'DRIVER' as const,
       countryCode: 'CA' as const,
@@ -108,7 +108,7 @@ async function main() {
       longitude: -78.8576,
     },
     {
-      email: 'driver.us@xtremecrm.com',
+      email: 'driver.us@calltire.net',
       fullName: 'Marcus Vance (US Driver)',
       role: 'DRIVER' as const,
       countryCode: 'US' as const,
@@ -120,7 +120,7 @@ async function main() {
       longitude: -77.3064,
     },
     {
-      email: 'driver.uk@xtremecrm.com',
+      email: 'driver.uk@calltire.net',
       fullName: 'Oliver Smith (UK Driver)',
       role: 'DRIVER' as const,
       countryCode: 'UK' as const,
@@ -132,7 +132,7 @@ async function main() {
       longitude: -0.1384,
     },
     {
-      email: 'accountant@xtremecrm.com',
+      email: 'accountant@calltire.net',
       fullName: 'Alice Accountant',
       role: 'ACCOUNTANT' as const,
       countryCode: 'CA' as const,
@@ -141,7 +141,7 @@ async function main() {
       canApprovePayouts: true,
     },
     {
-      email: 'fleet.manager@xtremecrm.com',
+      email: 'fleet.manager@calltire.net',
       fullName: 'KT Group Fleet Manager',
       role: 'FLEET_MANAGER' as const,
       countryCode: 'CA' as const,
@@ -157,7 +157,7 @@ async function main() {
       isAgentActive: false,
     },
     {
-      email: 'va@xtremecrm.com',
+      email: 'va@calltire.net',
       fullName: 'Victor Assistant',
       role: 'VIRTUAL_ASSISTANT' as const,
       countryCode: 'US' as const,
@@ -165,7 +165,7 @@ async function main() {
       isAgentActive: false,
     },
     {
-      email: 'member@xtremecrm.com',
+      email: 'member@calltire.net',
       fullName: 'Jordan Member',
       role: 'CUSTOMER_MEMBER' as const,
       countryCode: 'CA' as const,
@@ -214,17 +214,17 @@ async function main() {
       },
     });
     userMap[u.email] = user;
-    if (!userMap[u.role] || u.email === 'fleet.manager@xtremecrm.com') {
+    if (!userMap[u.role] || u.email === 'fleet.manager@calltire.net') {
       userMap[u.role] = user;
     }
   }
 
-  const danDriver = userMap['driver@xtremecrm.com'];
+  const danDriver = userMap['driver@calltire.net'];
   const alanDriver = userMap['alan@bitch.com'];
-  const agentUser = userMap['agent@xtremecrm.com'];
-  const accountantUser = userMap['accountant@xtremecrm.com'];
-  const vaUser = userMap['va@xtremecrm.com'];
-  const memberUser = userMap['member@xtremecrm.com'];
+  const agentUser = userMap['agent@calltire.net'];
+  const accountantUser = userMap['accountant@calltire.net'];
+  const vaUser = userMap['va@calltire.net'];
+  const memberUser = userMap['member@calltire.net'];
 
   console.log('✅ Staff users ready.');
 
@@ -242,7 +242,7 @@ async function main() {
       status: 'APPROVED',
       discountPercent: 10.0,
       contractSignedAt: new Date(),
-      managerUserId: userMap['fleet.manager@xtremecrm.com']?.id || userMap['Administration@ktgroupcanada.ca']?.id,
+      managerUserId: userMap['fleet.manager@calltire.net']?.id || userMap['Administration@ktgroupcanada.ca']?.id,
     },
   });
 
@@ -462,7 +462,7 @@ async function main() {
 
   console.log('✅ Seeded 5 Retail Customers and Vehicles.');
 
-  // Seed B2C Membership Customer Profile for member@xtremecrm.com
+  // Seed B2C Membership Customer Profile for member@calltire.net
   let memberCustomer: any = null;
   if (memberUser) {
     memberCustomer = await prisma.customer.create({
@@ -549,7 +549,7 @@ async function main() {
       },
     });
 
-    console.log('✅ Seeded Member Portal Customer, Garage Vehicles & Past Job for member@xtremecrm.com');
+    console.log('✅ Seeded Member Portal Customer, Garage Vehicles & Past Job for member@calltire.net');
   }
 
   // =========================================================================
@@ -686,8 +686,8 @@ async function main() {
   }
 
   // Seed US and UK Cross-Border Retail Roadside Jobs
-  const usDriver = userMap['driver.us@xtremecrm.com'];
-  const ukDriver = userMap['driver.uk@xtremecrm.com'];
+  const usDriver = userMap['driver.us@calltire.net'];
+  const ukDriver = userMap['driver.uk@calltire.net'];
 
   const usCust = await prisma.customer.create({
     data: {
@@ -1134,7 +1134,7 @@ async function main() {
       data: {
         jobCode: pb.jobCode,
         vehicleId: pubVeh.id,
-        createdById: userMap['admin@calltire.com'].id,
+        createdById: userMap['admin@calltire.net'].id,
         countryCode: 'CA',
         currency: 'CAD',
         status: 'UNVERIFIED_PUBLIC',

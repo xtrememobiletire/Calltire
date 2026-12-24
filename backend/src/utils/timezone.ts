@@ -13,6 +13,16 @@ export function getDefaultTimezoneForCountry(countryCode?: string | null): strin
   return REGION_DEFAULT_TZ[countryCode.toUpperCase()] || 'America/Toronto';
 }
 
+export function isValidTimezone(timeZone?: string | null): timeZone is string {
+  if (!timeZone) return false;
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function resolveTimezoneFromCoords(
   latitude?: number | null,
   longitude?: number | null,

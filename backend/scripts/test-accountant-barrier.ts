@@ -17,9 +17,9 @@ async function run() {
   console.log('🧪 Testing Accountant Permissions & Barriers...\n');
 
   // 1. Login Senior Accountant
-  console.log('1. Logging in Senior Accountant (senior.accountant@xtremecrm.com)...');
+  console.log('1. Logging in Senior Accountant (senior.accountant@calltire.net)...');
   const seniorRes = await fetchApi('POST', '/auth/login', {
-    email: 'senior.accountant@xtremecrm.com',
+    email: 'senior.accountant@calltire.net',
     password: 'AdminPassword123!',
   });
   const seniorToken = seniorRes.data.data.token;
@@ -34,9 +34,9 @@ async function run() {
   console.log('   ✅ Senior Accountant profile verified.\n');
 
   // 2. Login Junior Accountant
-  console.log('2. Logging in Junior Accountant (junior.accountant@xtremecrm.com)...');
+  console.log('2. Logging in Junior Accountant (junior.accountant@calltire.net)...');
   const juniorRes = await fetchApi('POST', '/auth/login', {
-    email: 'junior.accountant@xtremecrm.com',
+    email: 'junior.accountant@calltire.net',
     password: 'AdminPassword123!',
   });
   const juniorToken = juniorRes.data.data.token;

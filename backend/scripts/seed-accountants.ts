@@ -8,7 +8,7 @@ async function main() {
 
   const accountants = [
     {
-      email: 'senior.accountant@xtremecrm.com',
+      email: 'senior.accountant@calltire.net',
       fullName: 'Sarah Senior Accountant',
       role: 'ACCOUNTANT' as const,
       countryCode: 'CA' as const,
@@ -17,7 +17,7 @@ async function main() {
       canApprovePayouts: true,
     },
     {
-      email: 'junior.accountant@xtremecrm.com',
+      email: 'junior.accountant@calltire.net',
       fullName: 'James Junior Accountant',
       role: 'ACCOUNTANT' as const,
       countryCode: 'CA' as const,
@@ -26,7 +26,7 @@ async function main() {
       canApprovePayouts: false,
     },
     {
-      email: 'accountant@xtremecrm.com',
+      email: 'accountant@calltire.net',
       fullName: 'Alice Accountant (Senior)',
       role: 'ACCOUNTANT' as const,
       countryCode: 'CA' as const,

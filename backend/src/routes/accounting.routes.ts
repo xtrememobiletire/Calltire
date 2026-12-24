@@ -8,6 +8,7 @@ import {
   stateJobExpensesSchema,
   createCashLedgerSchema,
   cashLedgerQuerySchema,
+  cashOnHandQuerySchema,
   accountingSummaryQuerySchema,
   reconciliationQuerySchema,
   idParamSchema,
@@ -71,6 +72,17 @@ router.get(
   '/cash-ledger',
   validateRequest({ query: cashLedgerQuerySchema }),
   accountingController.getCashLedger
+);
+
+/**
+ * @route   GET /api/accounting/cash-on-hand
+ * @desc    Get unverified driver cash totals for a region
+ * @access  Private (ADMIN, ACCOUNTANT)
+ */
+router.get(
+  '/cash-on-hand',
+  validateRequest({ query: cashOnHandQuerySchema }),
+  accountingController.getCashOnHand
 );
 
 /**

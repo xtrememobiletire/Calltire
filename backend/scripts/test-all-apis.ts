@@ -114,7 +114,7 @@ async function run() {
   {
     // Login Admin
     const r = await request('POST', '/auth/login', undefined, {
-      email: 'admin@xtremecrm.com',
+      email: 'admin@calltire.net',
       password: 'AdminPassword123!',
     });
     adminToken = r.json?.data?.token;
@@ -124,7 +124,7 @@ async function run() {
   {
     // Login Accountant
     const r = await request('POST', '/auth/login', undefined, {
-      email: 'accountant@xtremecrm.com',
+      email: 'accountant@calltire.net',
       password: 'AdminPassword123!',
     });
     accountantToken = r.json?.data?.token;
@@ -134,7 +134,7 @@ async function run() {
   {
     // Login Driver
     const r = await request('POST', '/auth/login', undefined, {
-      email: 'driver@xtremecrm.com',
+      email: 'driver@calltire.net',
       password: 'AdminPassword123!',
     });
     driverToken = r.json?.data?.token;
@@ -145,12 +145,12 @@ async function run() {
   {
     // GET /auth/me
     const r = await request('GET', '/auth/me', adminToken);
-    const valid = r.status === 200 && r.json?.success === true && r.json?.data?.email === 'admin@xtremecrm.com';
+    const valid = r.status === 200 && r.json?.success === true && r.json?.data?.email === 'admin@calltire.net';
     record('Auth', 'GET', '/auth/me', valid, r.status, undefined, r.json?.data);
   }
   {
     // POST /auth/register
-    const uniqueEmail = `testuser_${Date.now()}@xtremetest.com`;
+    const uniqueEmail = `testuser_${Date.now()}@calltire.test`;
     const r = await request('POST', '/auth/register', undefined, {
       email: uniqueEmail,
       password: 'Password123!',
@@ -181,7 +181,7 @@ async function run() {
   }
   {
     // POST /users (Admin creates a staff user)
-    const testEmail = `staff_${Date.now()}@xtremecrm.com`;
+    const testEmail = `staff_${Date.now()}@calltire.test`;
     const r = await request('POST', '/users', adminToken, {
       email: testEmail,
       password: 'StrongStaffPassword123!',

@@ -23,6 +23,10 @@ export const cashLedgerQuerySchema = z.object({
   type: z.enum(['JOB_COLLECTION', 'DISPATCHER_DEPOSIT', 'PAYOUT_DEDUCTION', 'ADJUSTMENT']).optional(),
 });
 
+export const cashOnHandQuerySchema = z.object({
+  countryCode: z.enum(['CA', 'US', 'UK']),
+});
+
 export const accountingSummaryQuerySchema = z.object({
   countryCode: z.enum(['CA', 'US', 'UK', 'ALL']).optional().default('ALL'),
   startDate: z.string().optional(),

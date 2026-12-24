@@ -221,6 +221,11 @@ export const ExternalDispatchTokenParamSchema = z.object({
   token: z.string().min(1, 'Token is required'),
 });
 
+export const dashboardStatsQuerySchema = z.object({
+  countryCode: z.enum(['CA', 'US', 'UK']),
+  timeframe: z.enum(['today', 'week', 'month', 'all']).optional().default('today'),
+});
+
 export const PublicExternalJobStatusSchema = z.object({
   action: z.enum(['ACCEPT', 'DECLINE', 'EN_ROUTE', 'ARRIVED', 'ON_SCENE', 'COMPLETE']),
   reason: z.string().optional(),

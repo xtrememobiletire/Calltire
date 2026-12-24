@@ -48,7 +48,7 @@ export const telnyxService = {
     // Default simulated WebRTC session for development & pre-purchase testing
     return {
       token: `telnyx_simulated_token_${userId}`,
-      connectionId: config.TELNYX.CONNECTION_ID || 'conn_simulated_xtremecrm',
+      connectionId: config.TELNYX.CONNECTION_ID || 'conn_simulated_calltire',
       sipUsername: `agent_${userId}`,
     };
   },

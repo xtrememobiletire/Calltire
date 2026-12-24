@@ -10,6 +10,7 @@ import {
 } from '../utils/index.js';
 import { getIO } from '../config/socket.js';
 import { getTimeframeBounds } from '../utils/timezone.js';
+import { getCashOnHand } from '../services/dashboardService.js';
 
 export const accountingController = {
   /**
@@ -342,6 +343,14 @@ export const accountingController = {
 
       const paginated = createPaginatedResponse(jobs, page, limit, totalCount);
       return res.status(200).json(paginated);
+    } catch (err: any) {
+      return sendError(res, err.message);
+    }
+  },
+
+  async getCashOnHand(req: Request, res: Response) {
+    try {
+      return sendSuccess(res, await getCashOnHand((req.query as any).countryCode));
     } catch (err: any) {
       return sendError(res, err.message);
     }

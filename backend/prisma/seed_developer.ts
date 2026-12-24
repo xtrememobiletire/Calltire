@@ -35,14 +35,14 @@ function getArg(flagName: string): string | undefined {
   return undefined;
 }
 
-const devEmail = (getArg('email') || process.env.DEV_EMAIL || 'developer@xtrememobiletire.com').toLowerCase().trim();
+const devEmail = (getArg('email') || process.env.DEV_EMAIL || 'developer@calltire.net').toLowerCase().trim();
 const devPassword = getArg('password') || process.env.DEV_PASSWORD || 'DevXtreme2026!Secure';
-const devName = getArg('name') || process.env.DEV_NAME || 'Xtreme Platform Developer';
+const devName = getArg('name') || process.env.DEV_NAME || 'Call Tire Platform Developer';
 const devCountry = ((getArg('country') || process.env.DEV_COUNTRY || 'CA').toUpperCase()) as 'CA' | 'US' | 'UK';
 
 async function seedDeveloper() {
   console.log('═══════════════════════════════════════════════════════════════');
-  console.log('🚀 Seeding Developer Account (XtremeCRM Platform Engineering)');
+  console.log('🚀 Seeding Developer Account (Call Tire CRM Platform Engineering)');
   console.log('═══════════════════════════════════════════════════════════════');
   console.log(` Target Email   : ${devEmail}`);
   console.log(` Target Name    : ${devName}`);

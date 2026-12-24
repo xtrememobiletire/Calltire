@@ -13,7 +13,7 @@ function getDirname(): string {
 
 /**
  * Generate a professional, clean A4 invoice PDF buffer using PDFKit.
- * Matches Xtreme Mobile Tire branding and the KT Group format.
+ * Matches Call Tire branding and the KT Group format.
  */
 export async function generateInvoicePdf(pdfData: any): Promise<Buffer> {
   return new Promise((resolve, reject) => {
@@ -69,7 +69,7 @@ export async function generateInvoicePdf(pdfData: any): Promise<Buffer> {
       doc.fillColor('#FFFFFF').fontSize(20).font('Helvetica-Bold').text('XT', 64, 58);
     }
 
-    // Tagline & Regional Hub Info (Cleaned: removed redundant "XTREME MOBILE TIRE" text header)
+    // Tagline & Regional Hub Info (Cleaned: removed redundant brand name text header)
     doc.fillColor(brandRed).fontSize(8.5).font('Helvetica-Bold').text('24/7 MOBILE TIRE SERVICE & ROADSIDE DISPATCH', 135, 59);
     doc.fillColor('#94A3B8').fontSize(7.5).font('Helvetica').text(
       `${pdfData.company?.hub?.address || 'Mississauga, ON Canada'} • Phone: ${pdfData.company?.hub?.phone || '+1 (416) 555-0192'}`,

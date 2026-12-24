@@ -18,7 +18,7 @@ initQueueService().catch((err) => {
 
 // Start HTTP Server
 server.listen(config.PORT, () => {
-  logger.info("🚀 XtremeCRM backend running at http://localhost:" + config.PORT);
+  logger.info("🚀 Call Tire CRM backend running at http://localhost:" + config.PORT);
   logger.info("🌍 Environment: " + config.NODE_ENV);
 
   });

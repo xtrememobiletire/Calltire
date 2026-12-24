@@ -5,7 +5,7 @@ PORT=5000
 BASE_URL="http://localhost:${PORT}/api"
 
 echo "========================================================"
-echo "🧪 XtremeCRM Complete REST API Verification Suite"
+echo "🧪 Call Tire CRM Complete REST API Verification Suite"
 echo "========================================================"
 
 # Check if server is running, or start it
@@ -65,7 +65,7 @@ echo ""
 echo "--- 2. Auth Endpoints ---"
 LOGIN_RESP=$(curl -s -w "\n%{http_code}" -X POST "${BASE_URL}/auth/login" \
   -H "Content-Type: application/json" \
-  -d '{"email":"admin@xtremecrm.com","password":"AdminPassword123!"}')
+  -d '{"email":"admin@calltire.net","password":"AdminPassword123!"}')
 LOGIN_BODY=$(echo "$LOGIN_RESP" | head -n -1)
 LOGIN_STATUS=$(echo "$LOGIN_RESP" | tail -n 1)
 assert_response "POST /api/auth/login" "$LOGIN_STATUS" "$LOGIN_BODY" 200

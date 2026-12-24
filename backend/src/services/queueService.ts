@@ -23,7 +23,7 @@ export async function initQueueService(): Promise<PgBoss | null> {
     boss = new PgBoss({
       connectionString,
       schema: 'pgboss',
-      application_name: 'xtremecrm-queue',
+      application_name: 'calltire-queue',
       max: 3, // Lean connection pool for Dokploy VPS
       useListenNotify: true, // Native Postgres LISTEN/NOTIFY push wakeup
     });

@@ -5,7 +5,7 @@ PORT=5000
 BASE_URL="http://localhost:${PORT}/api"
 
 echo "========================================================"
-echo "🛡️  XtremeCRM Negative API & Security Verification Suite"
+echo "🛡️  Call Tire CRM Negative API & Security Verification Suite"
 echo "========================================================"
 
 # Check if server is running, or start it
@@ -65,7 +65,7 @@ echo ""
 echo "--- 2. Invalid Credentials & Auth Failure (Expected 400/401) ---"
 RESP=$(curl -s -w "\n%{http_code}" -X POST "${BASE_URL}/auth/login" \
   -H "Content-Type: application/json" \
-  -d '{"email":"admin@xtremecrm.com","password":"WRONG_PASSWORD_123"}')
+  -d '{"email":"admin@calltire.net","password":"WRONG_PASSWORD_123"}')
 STATUS=$(echo "$RESP" | tail -n 1)
 assert_response "POST /api/auth/login with wrong password -> 401" "$STATUS" "" 401
 
@@ -84,7 +84,7 @@ assert_response "POST /api/auth/login with invalid email format -> 400" "$STATUS
 # Obtain tokens for role tests (Admin and Driver)
 ADMIN_TOKEN=$(curl -s -X POST "${BASE_URL}/auth/login" \
   -H "Content-Type: application/json" \
-  -d '{"email":"admin@xtremecrm.com","password":"AdminPassword123!"}' | node -e '
+  -d '{"email":"admin@calltire.net","password":"AdminPassword123!"}' | node -e '
   const fs = require("fs");
   const d = JSON.parse(fs.readFileSync(0, "utf-8"));
   process.stdout.write(d.data?.token || "");
@@ -92,7 +92,7 @@ ADMIN_TOKEN=$(curl -s -X POST "${BASE_URL}/auth/login" \
 
 DRIVER_TOKEN=$(curl -s -X POST "${BASE_URL}/auth/login" \
   -H "Content-Type: application/json" \
-  -d '{"email":"driver@xtremecrm.com","password":"AdminPassword123!"}' | node -e '
+  -d '{"email":"driver@calltire.net","password":"AdminPassword123!"}' | node -e '
   const fs = require("fs");
   const d = JSON.parse(fs.readFileSync(0, "utf-8"));
   process.stdout.write(d.data?.token || "");

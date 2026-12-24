@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { telnyxService } from '../services/telnyxService.js';
 import { sendSuccess, sendError, isValidPhone } from '../utils/index.js';
+import { config } from '../config/env.js';
 import { getIO } from '../config/socket.js';
 import { sseManager } from '../services/sseManager.js';
 import { prisma } from '../config/database.js';
@@ -121,7 +122,7 @@ export const telephonyController = {
       // 1. Telnyx Call Control API transfer (or simulated)
       const telnyxResult = await telnyxService.transferCall({
         callControlId: callId || `call-${Date.now()}`,
-        to: destination === 'DISPATCH_MANAGER' ? `sip:dispatch_${region}@xtreme.sip.telnyx.com` : destination,
+        to: destination === 'DISPATCH_MANAGER' ? `sip:dispatch_${region}@${config.TELNYX.SIP_DOMAIN}` : destination,
         customHeaders: {
           'X-Transfer-Agent': agent?.fullName || 'Agent',
           'X-Region': region,

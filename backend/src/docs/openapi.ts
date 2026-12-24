@@ -166,7 +166,7 @@ export const openApiSpec = {
                 type: 'object',
                 properties: {
                   fullName: { type: 'string', example: 'Super Admin Updated' },
-                  email: { type: 'string', format: 'email', example: 'Admin@CallTire.com' },
+                  email: { type: 'string', format: 'email', example: 'Admin@CallTire.net' },
                   phone: { type: 'string', example: '+14165550199' },
                   role: {
                     type: 'string',

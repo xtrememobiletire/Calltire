@@ -12,6 +12,7 @@ import {
   ExternalDispatchTokenParamSchema,
   PublicExternalJobStatusSchema,
   GenerateExternalDispatchSchema,
+  dashboardStatsQuerySchema,
   idParamSchema,
 } from '../schemas/index.js';
 import { tenantScope } from '../middleware/tenantScope.js';
@@ -99,6 +100,18 @@ router.get(
  * @access  Private
  */
 router.get('/nav-counts', jobController.getNavCounts);
+
+/**
+ * @route   GET /api/jobs/dashboard-stats
+ * @desc    Get regional dashboard figures for a timeframe
+ * @access  Private (ADMIN, GENERAL_MANAGER, DEVELOPER, DISPATCHER)
+ */
+router.get(
+  '/dashboard-stats',
+  authorize(['DISPATCHER']),
+  validateRequest({ query: dashboardStatsQuerySchema }),
+  jobController.getDashboardStats
+);
 
 /**
  * @route   GET /api/jobs/:id

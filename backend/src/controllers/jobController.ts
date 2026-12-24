@@ -16,6 +16,8 @@ import {
 import { getIO } from '../config/socket.js';
 import { geocodingService } from '../services/geocodingService.js';
 import { sseManager } from '../services/sseManager.js';
+import { getDashboardStats } from '../services/dashboardService.js';
+import { isValidTimezone, resolveTimezoneFromCoords } from '../utils/timezone.js';
 import tzlookup from '@photostructure/tz-lookup';
 
 const stripDriverFinancials = (job: any) => {
@@ -1223,8 +1225,11 @@ export const jobController = {
           assignedAt: new Date(),
           lastDeclinedDriverId: null,
           driverDeclineReason: null,
-          driverEstimatedArrivalAt,
-          driverEtaMinutes: effectiveDriverEtaMinutes ? Number(effectiveDriverEtaMinutes) : undefined,
+          // Without a new ETA, clear the previous driver's instead of showing it for this one
+          driverEstimatedArrivalAt: driverEstimatedArrivalAt ?? (job.driverId !== driverId ? null : undefined),
+          driverEtaMinutes: effectiveDriverEtaMinutes
+            ? Number(effectiveDriverEtaMinutes)
+            : job.driverId !== driverId ? null : undefined,
           // Preserve customer promised arrival time; only fallback if job had no promised ETA set
           estimatedArrivalAt: job.estimatedArrivalAt ?? driverEstimatedArrivalAt,
           updatedAt: new Date(),
@@ -1648,6 +1653,10 @@ export const jobController = {
           serviceAddress,
           serviceLatitude,
           serviceLongitude,
+          // This endpoint is public, so an unknown time zone falls back to the service location's
+          serviceTimezone: isValidTimezone(data.serviceTimezone)
+            ? data.serviceTimezone
+            : resolveTimezoneFromCoords(serviceLatitude, serviceLongitude, country),
           recipientName: data.recipientName || data.customer?.name || data.customerName,
           recipientPhone: data.recipientPhone || data.customer?.phone || data.customerPhone,
           problemNotes: customerNotes,
@@ -2192,6 +2201,15 @@ export const jobController = {
       return sendSuccess(res, { status: effectiveStatus, rawStatus: updated.status, externalDispatchStatus: updated.externalDispatchStatus }, 'Dispatch status updated successfully');
     } catch (err: any) {
       return sendError(res, err.message, 400);
+    }
+  },
+
+  getDashboardStats: async (req: Request, res: Response) => {
+    try {
+      const { countryCode, timeframe } = req.query as any;
+      return sendSuccess(res, await getDashboardStats(countryCode, timeframe));
+    } catch (err: any) {
+      return sendError(res, err.message, 500);
     }
   },
 

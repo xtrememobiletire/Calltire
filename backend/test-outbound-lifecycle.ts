@@ -18,7 +18,7 @@ async function runLifecycleTests() {
   if (!testVa) {
     testVa = await prisma.user.create({
       data: {
-        email: `test_va_${Date.now()}@xtreme.local`,
+        email: `test_va_${Date.now()}@calltire.test`,
         fullName: 'Test Automation VA',
         role: 'VIRTUAL_ASSISTANT',
         countryCode: 'CA',
@@ -34,7 +34,7 @@ async function runLifecycleTests() {
   if (!testAdmin) {
     testAdmin = await prisma.user.create({
       data: {
-        email: `test_admin_${Date.now()}@xtreme.local`,
+        email: `test_admin_${Date.now()}@calltire.test`,
         fullName: 'Test Automation Admin',
         role: 'ADMIN',
         countryCode: 'CA',
