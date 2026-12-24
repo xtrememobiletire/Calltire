@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import Panel from '../ui/Panel';
+import RankedBars from '../ui/RankedBars';
 import { formatCurrency, centsToDollars } from '../../utils/currency';
 import { useTenant } from '../../context/TenantContext';
 import { accountingService } from '../../services/accountingService';
@@ -20,33 +21,29 @@ export default function DriverCashTracker() {
         <Link
           to="/accounting"
           title="Verify in Accounting"
-          className="rounded-sm text-[13px] font-medium text-slate-600 underline-offset-2 hover:text-slate-900 hover:underline focus-visible:outline-2 focus-visible:outline-slate-900"
+          className="-my-1 inline-block rounded-sm py-1 text-[13px] font-medium text-slate-600 underline-offset-2 hover:text-slate-900 hover:underline focus-visible:outline-2 focus-visible:outline-slate-900"
         >
           Verify
         </Link>
       }
     >
-      <div className="divide-y divide-slate-100 px-4 sm:px-5">
+      <div className="p-4 text-[13px] sm:p-5">
         {isLoading ? (
-          <p className="py-5 text-[13px] text-slate-500">Loading cash balances</p>
+          <p className="text-slate-500">Loading cash balances</p>
         ) : isError ? (
-          <p role="alert" className="py-5 text-[13px] text-red-700">Could not load cash balances.</p>
+          <p role="alert" className="text-red-700">Could not load cash balances.</p>
         ) : holdings.length === 0 ? (
-          <p className="py-5 text-[13px] text-slate-500">No unverified driver cash.</p>
+          <p className="text-slate-500">No unverified driver cash.</p>
         ) : (
-          holdings.map((item) => (
-            <div key={item.driverId ?? 'external'} className="py-3 flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-[13px] font-medium leading-5 text-slate-900 truncate">{item.driverName}</p>
-                <p className="text-xs text-slate-500">
-                  {item.jobCount} unverified job{item.jobCount === 1 ? '' : 's'}
-                </p>
-              </div>
-              <p className="text-[13px] font-semibold leading-5 tabular-nums text-slate-900 shrink-0">
-                {formatCurrency(centsToDollars(item.cashCents), currencySymbol)}
-              </p>
-            </div>
-          ))
+          <RankedBars
+            items={holdings.map((item) => ({
+              id: item.driverId ?? 'external',
+              label: item.driverName,
+              value: item.cashCents,
+              note: `${item.jobCount} job${item.jobCount === 1 ? '' : 's'}`,
+            }))}
+            format={(cents) => formatCurrency(centsToDollars(cents), currencySymbol)}
+          />
         )}
       </div>
     </Panel>

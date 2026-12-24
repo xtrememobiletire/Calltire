@@ -302,7 +302,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false }: Sideba
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 min-h-0 overflow-y-auto overscroll-contain py-3 px-3 space-y-1">
+        <nav className="flex-1 min-h-0 overflow-y-auto overscroll-contain py-3 px-3 space-y-1 [scrollbar-width:thin]">
           {navItems.map((item) => {
             const Icon = item.icon;
             return (

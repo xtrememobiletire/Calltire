@@ -10,7 +10,7 @@ interface TimeframeDropdownProps {
 
 const defaultOptions = [
   { label: 'Today', value: 'today' },
-  { label: 'This Week', value: 'week' },
+  { label: 'Last 7 Days', value: 'week' },
   { label: 'This Month', value: 'month' },
   { label: 'All Time', value: 'all' },
 ];

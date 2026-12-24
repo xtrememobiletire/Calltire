@@ -1,11 +1,26 @@
 import { api } from '../utils/api';
 
-export interface DashboardStats {
-  activeJobs: number;
+export interface DashboardTotals {
   completedJobs: number;
   revenueCents: number;
   avgAssignMinutes: number | null;
-  assignedJobsMeasured: number;
+}
+
+/** One hour, day or month, named on the region's clock: "2026-12-24T09", "2026-12-24" or "2026-12". */
+export interface TrendPoint {
+  key: string;
+  receivedJobs: number;
+  completedJobs: number;
+  revenueCents: number;
+}
+
+/** The optional parts are missing while the server still runs a version from before the charts. */
+export interface DashboardStats extends DashboardTotals {
+  previous?: DashboardTotals | null;
+  trend?: TrendPoint[];
+  topServices?: { name: string; count: number }[];
+  sources?: { source: string; count: number }[];
+  activeJobs: number;
   driversTotal: number;
   busyDriverIds: string[];
 }

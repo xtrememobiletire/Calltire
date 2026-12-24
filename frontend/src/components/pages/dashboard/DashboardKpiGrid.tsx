@@ -1,67 +1,95 @@
+import { ArrowDown, ArrowUp } from 'lucide-react';
 import { formatCurrency, centsToDollars } from '../../../utils/currency';
 import { useTenant } from '../../../context/TenantContext';
-import type { DashboardStats } from '../../../services/jobService';
+import type { DashboardStats, DashboardTotals } from '../../../services/jobService';
+import { formatDuration } from './dashboardDisplay';
 
 interface DashboardKpiGridProps {
   isLoading: boolean;
   stats?: DashboardStats;
+  /** What the change is measured against, e.g. "yesterday". */
+  comparedWith?: string;
 }
 
-function formatDuration(minutes: number): string {
-  if (minutes < 60) return `${Math.round(minutes)} min`;
-  const rounded = Math.round(minutes);
-  return `${Math.floor(rounded / 60)}h ${rounded % 60}m`;
-}
+const averageValue = ({ revenueCents, completedJobs }: DashboardTotals) =>
+  completedJobs ? revenueCents / completedJobs : null;
 
-const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`;
-
-/** Live figures first, then the two that follow the chosen period. */
-export default function DashboardKpiGrid({ isLoading, stats }: DashboardKpiGridProps) {
+/** The four figures that follow the chosen period, each with its change from the period before. */
+export default function DashboardKpiGrid({ isLoading, stats, comparedWith }: DashboardKpiGridProps) {
   const { currencySymbol } = useTenant();
+  const money = (cents: number) => formatCurrency(centsToDollars(cents), currencySymbol);
 
   const figures = [
-    {
-      label: 'Jobs under way',
-      value: stats && String(stats.activeJobs),
-      note: 'Assigned or in progress now',
-    },
-    {
-      label: 'Drivers on jobs',
-      value: stats && `${stats.busyDriverIds.length} of ${stats.driversTotal}`,
-      note: 'Own drivers, right now',
-    },
+    { label: 'Completed revenue', read: (t: DashboardTotals) => t.revenueCents, format: money },
+    { label: 'Jobs completed', read: (t: DashboardTotals) => t.completedJobs, format: (n: number) => n.toLocaleString('en-US') },
+    { label: 'Average job value', read: averageValue, format: money },
     {
       label: 'Average time to assign',
-      value: stats && (stats.avgAssignMinutes === null ? '—' : formatDuration(stats.avgAssignMinutes)),
-      note:
-        stats && stats.assignedJobsMeasured > 0
-          ? `From ${plural(stats.assignedJobsMeasured, 'assigned job')}`
-          : 'No assigned jobs in this period',
-    },
-    {
-      label: 'Completed revenue',
-      value: stats && formatCurrency(centsToDollars(stats.revenueCents), currencySymbol),
-      note: stats && plural(stats.completedJobs, 'completed job'),
+      read: (t: DashboardTotals) => t.avgAssignMinutes,
+      format: formatDuration,
+      lowerIsBetter: true,
     },
   ];
 
   return (
-    <dl
-      aria-busy={isLoading}
-      className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200 sm:grid-cols-2 xl:grid-cols-4"
-    >
-      {figures.map(({ label, value, note }) => (
-        <div
-          key={label}
-          className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 bg-white px-4 py-3 sm:block sm:px-5 sm:py-4"
-        >
-          <dt className="text-[13px] font-medium leading-5 text-slate-600">{label}</dt>
-          <dd className="row-span-2 text-xl font-semibold leading-8 tracking-tight tabular-nums text-slate-900 sm:mt-1 sm:text-[26px] sm:leading-9">
-            {isLoading ? <span className="block h-8 w-20 animate-pulse rounded bg-slate-100 sm:h-9" /> : (value ?? '—')}
-          </dd>
-          <dd className="text-xs leading-4.5 text-slate-500">{isLoading ? 'Loading' : stats ? note : 'Could not load'}</dd>
-        </div>
-      ))}
+    <dl aria-busy={isLoading} className="grid grid-cols-2 gap-3 @min-[42rem]:gap-4 @min-[60rem]:grid-cols-4">
+      {figures.map(({ label, read, format, lowerIsBetter }) => {
+        const value = stats && read(stats);
+        const before = stats?.previous && read(stats.previous);
+        return (
+          <div key={label} className="min-w-0 rounded-xl border border-slate-200 bg-white px-4 py-3 @min-[42rem]:px-5 @min-[42rem]:py-4">
+            <dt className="text-[13px] font-medium leading-5 text-slate-600">{label}</dt>
+            <dd className="mt-1 text-lg font-semibold leading-9 tracking-tight text-slate-900 @min-[26rem]:text-xl @min-[42rem]:text-[26px]">
+              {isLoading ? (
+                <span className="block h-9 w-28 animate-pulse rounded bg-slate-100" />
+              ) : value === undefined || value === null ? (
+                '—'
+              ) : (
+                format(value)
+              )}
+            </dd>
+            <dd className="mt-1 flex min-h-5 flex-wrap items-center gap-x-1.5 text-xs text-slate-500">
+              {isLoading ? (
+                'Loading'
+              ) : !stats ? (
+                'Could not load'
+              ) : value !== undefined && value !== null && before && comparedWith ? (
+                <Change now={value} before={before} lowerIsBetter={lowerIsBetter} comparedWith={comparedWith} />
+              ) : comparedWith ? (
+                'Nothing earlier to compare'
+              ) : (
+                'All time'
+              )}
+            </dd>
+          </div>
+        );
+      })}
     </dl>
+  );
+}
+
+interface ChangeProps {
+  now: number;
+  before: number;
+  lowerIsBetter?: boolean;
+  comparedWith: string;
+}
+
+function Change({ now, before, lowerIsBetter = false, comparedWith }: ChangeProps) {
+  const percent = Math.round(((now - before) / before) * 100);
+  if (percent === 0) return <>Same as {comparedWith}</>;
+  const isUp = percent > 0;
+  const Icon = isUp ? ArrowUp : ArrowDown;
+  return (
+    <>
+      <span
+        className={`inline-flex items-center gap-0.5 font-semibold ${isUp === lowerIsBetter ? 'text-red-700' : 'text-emerald-700'}`}
+      >
+        <Icon aria-hidden="true" className="size-3.5" strokeWidth={2.5} />
+        <span className="sr-only">{isUp ? 'Up' : 'Down'}</span>
+        {Math.abs(percent).toLocaleString('en-US')}%
+      </span>
+      vs {comparedWith}
+    </>
   );
 }

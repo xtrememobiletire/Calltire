@@ -48,7 +48,9 @@ export function jobAge(job: JobRow): string {
 
 export const isClosed = (job: Pick<JobRow, 'status'>) => job.status === 'COMPLETED' || job.status === 'CANCELLED';
 
-export const jobSource = (job: JobRow) => SOURCES[job.source ?? ''] ?? '';
+export const sourceLabel = (source?: string | null) => SOURCES[source ?? ''] ?? '';
+
+export const jobSource = (job: JobRow) => sourceLabel(job.source);
 
 const isDeclined = (job: JobRow) => Boolean(job.driverDeclineReason) || job.externalDispatchStatus === 'DENIED';
 

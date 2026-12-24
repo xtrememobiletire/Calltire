@@ -1,8 +1,16 @@
 import { prisma } from '../config/database.js';
 import { getTimeframeBounds } from '../utils/timezone.js';
+import {
+  TREND_UNIT,
+  buildTrend,
+  getPreviousBounds,
+  rankNames,
+  type DashboardTimeframe,
+} from '../utils/dashboardTrend.js';
 
 type Region = 'CA' | 'US' | 'UK';
-type Timeframe = 'today' | 'week' | 'month' | 'all';
+
+const TOP_SERVICES = 5;
 
 // `not startsWith` alone drops drivers whose assignedVehicle is null, so null is matched explicitly.
 const INTERNAL_DRIVER = {
@@ -11,29 +19,56 @@ const INTERNAL_DRIVER = {
   OR: [{ assignedVehicle: null }, { NOT: { assignedVehicle: { startsWith: 'EXTERNAL' } } }],
 };
 
+interface MeasuredJob {
+  createdAt: Date;
+  assignedAt: Date | null;
+  urgency: string;
+  status: string;
+  totalCents: number;
+}
+
+/** Revenue counts completed jobs only. Assignment time leaves out FUTURE jobs, which wait on purpose. */
+function summarise(jobs: MeasuredJob[]) {
+  const completed = jobs.filter((job) => job.status === 'COMPLETED');
+  const waits = jobs.flatMap((job) =>
+    job.assignedAt && job.urgency !== 'FUTURE'
+      ? [Math.max(0, job.assignedAt.getTime() - job.createdAt.getTime()) / 60000]
+      : []
+  );
+  return {
+    receivedJobs: jobs.length,
+    completedJobs: completed.length,
+    revenueCents: completed.reduce((sum, job) => sum + job.totalCents, 0),
+    avgAssignMinutes: waits.length ? waits.reduce((sum, wait) => sum + wait, 0) / waits.length : null,
+    assignedJobsMeasured: waits.length,
+  };
+}
+
 /**
  * Operational figures for one region, in that region's currency.
- * activeJobs and driver figures are current; revenue and assignment time cover jobs
- * created in the timeframe. Revenue matches the Accounting summary (completed jobs only).
- * Assignment time excludes FUTURE jobs and reflects the latest assignment, because
- * reassigning a job overwrites assignedAt.
+ * activeJobs and driver figures are current; everything else covers jobs created in the
+ * timeframe. Revenue matches the Accounting summary (completed jobs only). Web bookings nobody
+ * has verified yet are not counted as jobs. Assignment time reflects the latest assignment,
+ * because reassigning a job overwrites assignedAt.
  */
-export async function getDashboardStats(countryCode: Region, timeframe: Timeframe) {
-  const createdAt = timeframe === 'all' ? undefined : getTimeframeBounds(timeframe, countryCode);
-  const period = { countryCode, ...(createdAt ? { createdAt } : {}) };
+export async function getDashboardStats(countryCode: Region, timeframe: DashboardTimeframe) {
+  const now = new Date();
+  const start = timeframe === 'all' ? undefined : getTimeframeBounds(timeframe, countryCode).gte;
+  const previousBounds = start ? getPreviousBounds(timeframe, countryCode, start, now) : null;
+  const received = { countryCode, status: { not: 'UNVERIFIED_PUBLIC' as const } };
+  const period = { ...received, ...(start ? { createdAt: { gte: start } } : {}) };
   const active = { countryCode, status: { in: ['ASSIGNED' as const, 'IN_PROGRESS' as const] } };
+  const measured = { createdAt: true, assignedAt: true, urgency: true, status: true, totalCents: true } as const;
 
-  const [activeJobs, revenue, assignedJobs, driversTotal, busyDrivers] = await Promise.all([
+  // ponytail: reads one small row per job in the period. Group in SQL if a region passes ~50k jobs.
+  const [jobs, previousJobs, services, sources, activeJobs, driversTotal, busyDrivers] = await Promise.all([
+    prisma.job.findMany({ where: period, select: measured }),
+    previousBounds
+      ? prisma.job.findMany({ where: { ...received, createdAt: previousBounds }, select: measured })
+      : null,
+    prisma.jobServiceItem.groupBy({ by: ['serviceName'], where: { job: period }, _count: { _all: true } }),
+    prisma.job.groupBy({ by: ['source'], where: period, _count: { _all: true } }),
     prisma.job.count({ where: active }),
-    prisma.job.aggregate({
-      where: { ...period, status: 'COMPLETED' },
-      _sum: { totalCents: true },
-      _count: { _all: true },
-    }),
-    prisma.job.findMany({
-      where: { ...period, assignedAt: { not: null }, urgency: { not: 'FUTURE' } },
-      select: { createdAt: true, assignedAt: true },
-    }),
     prisma.user.count({ where: { ...INTERNAL_DRIVER, countryCode } }),
     prisma.job.findMany({
       where: { ...active, driver: { is: { ...INTERNAL_DRIVER, countryCode } } },
@@ -42,17 +77,13 @@ export async function getDashboardStats(countryCode: Region, timeframe: Timefram
     }),
   ]);
 
-  const totalMs = assignedJobs.reduce(
-    (sum, job) => sum + Math.max(0, job.assignedAt!.getTime() - job.createdAt.getTime()),
-    0
-  );
-
   return {
+    ...summarise(jobs),
+    previous: previousJobs && summarise(previousJobs),
+    trend: buildTrend(jobs, TREND_UNIT[timeframe], countryCode, start, now),
+    topServices: rankNames(services.map((row) => ({ name: row.serviceName, count: row._count._all })), TOP_SERVICES),
+    sources: sources.map((row) => ({ source: row.source, count: row._count._all })),
     activeJobs,
-    completedJobs: revenue._count._all,
-    revenueCents: revenue._sum.totalCents ?? 0,
-    avgAssignMinutes: assignedJobs.length ? totalMs / assignedJobs.length / 60000 : null,
-    assignedJobsMeasured: assignedJobs.length,
     driversTotal,
     busyDriverIds: busyDrivers.map((job) => job.driverId!),
   };
