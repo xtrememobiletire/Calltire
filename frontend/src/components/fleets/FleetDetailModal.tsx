@@ -9,6 +9,7 @@ import { fleetService } from '../../services/fleetService';
 import { vehicleService } from '../../services/vehicleService';
 import { useApproveFleet, useDeleteFleet } from '../../hooks/useFleets';
 import { toast } from 'sonner';
+import Button from '../ui/Button';
 
 interface FleetDetailModalProps {
   fleet: any | null;
@@ -255,20 +256,20 @@ export default function FleetDetailModal({ fleet, isOpen, onClose }: FleetDetail
                 </span>
               </div>
             </div>
-            <button
+            <Button
               type="button"
               disabled={approveMutation.isPending}
               onClick={handleApprove}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition cursor-pointer disabled:opacity-50"
+              variant="primary" size="sm"
             >
               <Check size={13} />
               <span>{approveMutation.isPending ? 'Approving...' : 'Approve Now'}</span>
-            </button>
+            </Button>
           </div>
         )}
 
         {/* Navigation Tabs */}
-        <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
+        <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-2">
           <button
             type="button"
             onClick={() => setActiveTab('details')}
@@ -294,7 +295,7 @@ export default function FleetDetailModal({ fleet, isOpen, onClose }: FleetDetail
             <Car size={13} />
             <span>Vehicles</span>
             <span
-              className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
+              className={`px-1.5 py-0.2 rounded-full text-xs font-mono whitespace-nowrap ${
                 vehicles.length > 0
                   ? 'bg-emerald-600 text-white'
                   : 'bg-slate-200 text-slate-700'
@@ -316,7 +317,7 @@ export default function FleetDetailModal({ fleet, isOpen, onClose }: FleetDetail
             <Users size={13} />
             <span>Drivers</span>
             <span
-              className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
+              className={`px-1.5 py-0.2 rounded-full text-xs font-mono whitespace-nowrap ${
                 drivers.length > 0
                   ? 'bg-emerald-600 text-white'
                   : 'bg-slate-200 text-slate-700'
@@ -326,10 +327,10 @@ export default function FleetDetailModal({ fleet, isOpen, onClose }: FleetDetail
             </span>
           </button>
 
-          <button
+          <Button
             type="button"
             onClick={handleCopyInvite}
-            className="ml-auto inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition cursor-pointer"
+            size="sm" className="ml-auto"
             title="Copy portal URL and login credentials for this fleet manager"
           >
             {copiedInvite ? (
@@ -343,7 +344,7 @@ export default function FleetDetailModal({ fleet, isOpen, onClose }: FleetDetail
                 <span>Copy Portal Invite</span>
               </>
             )}
-          </button>
+          </Button>
         </div>
 
         {/* Tab Content Panes */}
@@ -370,9 +371,9 @@ export default function FleetDetailModal({ fleet, isOpen, onClose }: FleetDetail
         </div>
 
         {/* Actions Footer */}
-        <div className="flex items-center justify-between pt-3 border-t border-slate-100">
-          <div className="text-[11px] text-slate-500 flex items-center gap-2">
-            <span className="font-mono font-bold text-slate-800 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
+          <div className="text-xs text-slate-500 flex flex-wrap items-center gap-2">
+            <span className="font-mono font-bold text-slate-800 bg-slate-100 whitespace-nowrap px-2 py-0.5 rounded border border-slate-200">
               {formData.customFleetCode || 'XMT-????'}
             </span>
             <span>•</span>
@@ -381,48 +382,46 @@ export default function FleetDetailModal({ fleet, isOpen, onClose }: FleetDetail
             <span className="font-semibold text-slate-700">{drivers.length} Drivers</span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {isPending && (
               <>
-                <button
+                <Button
                   type="button"
                   disabled={deleteMutation.isPending}
                   onClick={handleDelete}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-xs font-bold cursor-pointer transition disabled:opacity-50"
+                  variant="danger"
                 >
                   <Trash2 size={13} />
                   <span>{deleteMutation.isPending ? 'Deleting...' : 'Delete Registration'}</span>
-                </button>
+                </Button>
 
-                <button
+                <Button
                   type="button"
                   disabled={approveMutation.isPending}
                   onClick={handleApprove}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer shadow-xs transition disabled:opacity-50"
                 >
                   <Check size={13} />
                   <span>{approveMutation.isPending ? 'Approving...' : 'Approve Fleet'}</span>
-                </button>
+                </Button>
               </>
             )}
 
-            <button
+            <Button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition cursor-pointer"
             >
               Close
-            </button>
+            </Button>
             {activeTab === 'details' && (
-              <button
+              <Button
                 type="button"
                 disabled={updateMutation.isPending}
                 onClick={handleSaveProfile}
-                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs cursor-pointer shadow-xs disabled:opacity-50 transition"
+                variant="primary"
               >
                 <Save size={13} />
                 <span>{updateMutation.isPending ? 'Saving...' : 'Save Fleet Changes'}</span>
-              </button>
+              </Button>
             )}
           </div>
         </div>

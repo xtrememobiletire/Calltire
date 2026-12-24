@@ -1,9 +1,12 @@
-import { useState } from 'react';
-import { Plus, Trash2, Check } from 'lucide-react';
-import Modal from '../ui/Modal';
+import { useId, useState } from 'react';
+import { Minus, Plus, Trash2 } from 'lucide-react';
 import { SERVICES_CATALOG } from '../../constants/services';
 import { formatCurrency, centsToDollars, dollarsToCents } from '../../utils/currency';
 import { type SelectedServiceItem } from '../common/MultiServiceSelector';
+import Button from '../ui/Button';
+import Dialog from '../ui/Dialog';
+import Input from '../ui/Input';
+import Select from '../ui/Select';
 
 interface EditJobServicesModalProps {
   isOpen: boolean;
@@ -23,7 +26,7 @@ export default function EditJobServicesModal({
   isSaving,
 }: EditJobServicesModalProps) {
   const [items, setItems] = useState<SelectedServiceItem[]>(initialServices || []);
-  const [selectedCatalogId, setSelectedCatalogId] = useState<string>('');
+  const addId = useId();
 
   const handleAddService = (catalogId: string) => {
     if (!catalogId) return;
@@ -57,7 +60,6 @@ export default function EditJobServicesModal({
         },
       ]);
     }
-    setSelectedCatalogId('');
   };
 
   const handleUpdatePrice = (index: number, newPriceDollars: number) => {
@@ -91,143 +93,121 @@ export default function EditJobServicesModal({
     0
   );
 
+  if (!isOpen) return null;
+
   return (
-    <Modal
-      isOpen={isOpen}
+    <Dialog
+      title="Edit services"
+      description="Changes the services and prices on this job."
       onClose={onClose}
-      title="Edit Work Order Services"
-      maxWidth="max-w-lg"
+      closeOnBackdrop
+      className="flex max-h-[calc(100dvh-1.5rem)] max-w-xl flex-col overflow-hidden sm:max-h-[92dvh]"
     >
-      <div className="space-y-4">
-        {/* Catalog Selector Dropdown */}
-        <div className="flex items-center gap-2">
-          <div className="relative flex-1">
-            <select
-              value={selectedCatalogId}
-              onChange={(e) => {
-                setSelectedCatalogId(e.target.value);
-                if (e.target.value) handleAddService(e.target.value);
-              }}
-              className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 shadow-2xs"
-            >
-              <option value="">-- Add service from standard catalog --</option>
-              {SERVICES_CATALOG.map((cat) => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.name} ({formatCurrency(centsToDollars(cat.defaultPriceCents), currencySymbol)})
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <button
-            type="button"
-            disabled={!selectedCatalogId}
-            onClick={() => handleAddService(selectedCatalogId)}
-            className="px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition disabled:opacity-40 flex items-center gap-1 cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Add</span>
-          </button>
+      <div className="min-h-0 flex-1 overflow-y-auto text-[13px] leading-5 text-slate-600">
+        <div className="border-b border-slate-200 px-4 py-4 sm:px-5">
+          <label htmlFor={addId} className="mb-1 block font-medium text-slate-900">
+            Add a service
+          </label>
+          {/* Always shows the first option: choosing a service adds it at once. */}
+          <Select id={addId} value="" onChange={(e) => handleAddService(e.target.value)}>
+            <option value="">Choose a service</option>
+            {SERVICES_CATALOG.map((cat) => (
+              <option key={cat.id} value={cat.id}>
+                {cat.name} ({formatCurrency(centsToDollars(cat.defaultPriceCents), currencySymbol)})
+              </option>
+            ))}
+          </Select>
         </div>
 
-        {/* Selected Services List */}
-        <div className="border border-slate-200 rounded-xl overflow-hidden divide-y divide-slate-100 max-h-72 overflow-y-auto">
-          {items.length === 0 ? (
-            <div className="p-6 text-center text-xs text-slate-400">
-              No services added. Select a service above to add to this work order.
-            </div>
-          ) : (
-            items.map((item, idx) => {
-              const lineTotal = item.unitPriceCents * item.quantity;
-              return (
-                <div key={idx} className="p-3 bg-white flex items-center justify-between gap-3 text-xs">
-                  <div className="min-w-0 flex-1">
-                    <span className="font-bold text-slate-800 block truncate">{item.serviceName}</span>
-                    <span className="text-[10px] text-slate-400 font-mono uppercase">{item.category.replace('_', ' ')}</span>
+        {items.length === 0 ? (
+          <p className="px-4 py-8 text-center sm:px-5">No services yet. Choose one above.</p>
+        ) : (
+          <ul className="divide-y divide-slate-100">
+            {items.map((item, idx) => (
+              <li key={idx} className="px-4 py-3 sm:px-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 break-words">
+                    <p className="font-medium text-slate-900">{item.serviceName}</p>
+                    <p className="text-xs leading-4.5 text-slate-500 first-letter:uppercase">
+                      {item.category.replace('_', ' ').toLowerCase()}
+                    </p>
                   </div>
-
-                  {/* Quantity adjustment */}
-                  <div className="flex items-center border border-slate-200 rounded-lg overflow-hidden shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => handleUpdateQuantity(idx, item.quantity - 1)}
-                      className="px-2 py-1 text-xs font-bold text-slate-600 hover:bg-slate-100 transition cursor-pointer"
-                    >
-                      -
-                    </button>
-                    <span className="px-2.5 py-1 font-mono font-bold text-xs text-slate-800 bg-slate-50">
-                      {item.quantity}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => handleUpdateQuantity(idx, item.quantity + 1)}
-                      className="px-2 py-1 text-xs font-bold text-slate-600 hover:bg-slate-100 transition cursor-pointer"
-                    >
-                      +
-                    </button>
-                  </div>
-
-                  {/* Unit price input */}
-                  <div className="flex items-center gap-1 shrink-0">
-                    <span className="text-[11px] font-mono text-slate-400">{currencySymbol}</span>
-                    <input
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      value={centsToDollars(item.unitPriceCents)}
-                      onChange={(e) => handleUpdatePrice(idx, parseFloat(e.target.value) || 0)}
-                      className="w-18 px-1.5 py-1 text-xs font-mono font-bold rounded-lg border border-slate-200 text-slate-900 text-right focus:outline-none focus:ring-1 focus:ring-blue-500"
-                    />
-                  </div>
-
-                  {/* Line Total */}
-                  <div className="text-right w-16 font-mono font-bold text-xs text-slate-900 shrink-0">
-                    {formatCurrency(centsToDollars(lineTotal), currencySymbol)}
-                  </div>
-
-                  {/* Remove action */}
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveItem(idx)}
-                    className="p-1 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition cursor-pointer shrink-0"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  <p className="whitespace-nowrap font-semibold tabular-nums text-slate-900">
+                    {formatCurrency(centsToDollars(item.unitPriceCents * item.quantity), currencySymbol)}
+                  </p>
                 </div>
-              );
-            })
-          )}
-        </div>
 
-        {/* Subtotal Summary */}
-        <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between text-xs">
-          <span className="font-bold text-slate-600 uppercase tracking-wide">Work Order Subtotal:</span>
-          <span className="font-mono font-black text-sm text-slate-900">
+                <div className="mt-2 flex items-center gap-2">
+                  <div role="group" aria-label={`Quantity of ${item.serviceName}`} className="flex items-center">
+                    <Button
+                      size="icon"
+                      title="One less"
+                      aria-label="One less"
+                      onClick={() => handleUpdateQuantity(idx, item.quantity - 1)}
+                      className="size-11 sm:size-9"
+                    >
+                      <Minus className="size-4" />
+                    </Button>
+                    <span className="w-9 text-center font-medium tabular-nums text-slate-900">{item.quantity}</span>
+                    <Button
+                      size="icon"
+                      title="One more"
+                      aria-label="One more"
+                      onClick={() => handleUpdateQuantity(idx, item.quantity + 1)}
+                      className="size-11 sm:size-9"
+                    >
+                      <Plus className="size-4" />
+                    </Button>
+                  </div>
+                  <span aria-hidden="true">× {currencySymbol}</span>
+                  <Input
+                    type="number"
+                    inputMode="decimal"
+                    step="0.01"
+                    min="0"
+                    aria-label={`Price of ${item.serviceName} (${currencySymbol})`}
+                    value={centsToDollars(item.unitPriceCents)}
+                    onChange={(e) => handleUpdatePrice(idx, parseFloat(e.target.value) || 0)}
+                    className="w-24 text-right tabular-nums"
+                  />
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    title="Remove service"
+                    aria-label={`Remove ${item.serviceName}`}
+                    onClick={() => handleRemoveItem(idx)}
+                    className="ml-auto size-11 sm:size-9"
+                  >
+                    <Trash2 className="size-4" />
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 py-3 sm:px-5">
+        <p className="text-[13px] text-slate-600">
+          Subtotal{' '}
+          <span className="ml-1 text-[15px] font-semibold tabular-nums text-slate-900">
             {formatCurrency(centsToDollars(subtotalCents), currencySymbol)}
           </span>
-        </div>
-
-        {/* Footer Actions */}
-        <div className="pt-2 border-t border-slate-100 flex items-center justify-end gap-2">
-          <button
-            type="button"
-            disabled={isSaving}
-            onClick={onClose}
-            className="px-4 py-2 text-xs font-bold text-slate-600 border border-slate-200 rounded-xl hover:bg-slate-50 transition cursor-pointer"
-          >
+        </p>
+        <div className="ml-auto flex gap-2">
+          <Button disabled={isSaving} onClick={onClose} className="min-h-11 sm:min-h-9">
             Cancel
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="primary"
             disabled={isSaving || items.length === 0}
             onClick={() => onSave(items)}
-            className="px-5 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-xs transition flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+            className="min-h-11 sm:min-h-9"
           >
-            <Check className="w-3.5 h-3.5" />
-            <span>{isSaving ? 'Saving...' : 'Save Services'}</span>
-          </button>
+            {isSaving ? 'Saving…' : 'Save services'}
+          </Button>
         </div>
       </div>
-    </Modal>
+    </Dialog>
   );
 }

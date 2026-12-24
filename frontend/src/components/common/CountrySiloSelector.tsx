@@ -1,4 +1,6 @@
-import { Globe } from 'lucide-react';
+import { useId } from 'react';
+import { REGIONS } from '../../constants/regions';
+import ChoiceButton from './ChoiceButton';
 
 export type SupportedCountry = 'CA' | 'US' | 'UK';
 
@@ -11,48 +13,37 @@ interface CountrySiloSelectorProps {
   className?: string;
 }
 
-const COUNTRIES: Array<{ code: SupportedCountry; label: string }> = [
-  { code: 'CA', label: '🇨🇦 Canada (CAD)' },
-  { code: 'US', label: '🇺🇸 United States (USD)' },
-  { code: 'UK', label: '🇬🇧 United Kingdom (GBP)' },
-];
-
+/** Region of a job or account. It decides the currency, tax and phone format. */
 export default function CountrySiloSelector({
   country,
   onChange,
-  stepNumber = 1,
-  label = 'Operating Country / Currency Silo',
-  subtitle = 'Cross-Border Dispatch Silo',
+  stepNumber,
+  label = 'Region',
+  subtitle,
   className = '',
 }: CountrySiloSelectorProps) {
+  const labelId = useId();
+
   return (
-    <div className={className}>
-      <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center justify-between">
-        <span className="flex items-center gap-1.5">
-          {stepNumber !== undefined && (
-            <span className="w-4 h-4 rounded-full bg-slate-900 text-white text-[10px] font-mono flex items-center justify-center font-bold shrink-0">
-              {stepNumber}
-            </span>
-          )}
-          <Globe className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-          <span>{label}</span>
+    <div role="group" aria-labelledby={labelId} className={className}>
+      <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3 text-xs">
+        <span id={labelId} className="font-medium text-slate-700">
+          {stepNumber !== undefined && `${stepNumber}. `}
+          {label}
         </span>
-        {subtitle && <span className="text-[11px] font-mono text-slate-400">{subtitle}</span>}
-      </label>
+        {subtitle && <span className="text-slate-500">{subtitle}</span>}
+      </div>
       <div className="grid grid-cols-3 gap-2">
-        {COUNTRIES.map((c) => (
-          <button
-            key={c.code}
-            type="button"
-            onClick={() => onChange(c.code)}
-            className={`py-2 px-3 rounded-xl border text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
-              country === c.code
-                ? 'border-red-600 bg-red-50 text-red-700 shadow-2xs'
-                : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50'
-            }`}
+        {Object.values(REGIONS).map(({ code, name, currency }) => (
+          <ChoiceButton
+            key={code}
+            selected={country === code}
+            onClick={() => onChange(code)}
+            className="flex-wrap gap-x-1.5 gap-y-0 whitespace-normal px-2"
           >
-            <span>{c.label}</span>
-          </button>
+            {name}
+            <span className="text-xs font-normal text-slate-500">{currency}</span>
+          </ChoiceButton>
         ))}
       </div>
     </div>

@@ -2,6 +2,8 @@ import { Car, ExternalLink } from 'lucide-react';
 import { formatCurrency, centsToDollars } from '../../utils/currency';
 import { cleanText } from '../../utils/displayFormatters';
 import { useTenant } from '../../context/TenantContext';
+import Button from '../ui/Button';
+import { Table, Td, Th } from '../ui/Table';
 
 interface Customer {
   id: string;
@@ -32,35 +34,34 @@ export default function CustomerTable({ customers, onSelectCustomer }: CustomerT
   if (!customers || customers.length === 0) return null;
 
   return (
-    <div className="table-container">
-      <table className="w-full text-left border-collapse">
+    <Table framed>
         <thead>
           <tr>
-            <th className="table-th">Customer Name</th>
-            <th className="table-th">Phone & Contact</th>
-            <th className="table-th">Account Type</th>
-            <th className="table-th">Vehicles</th>
-            <th className="table-th text-right">Lifetime Spent</th>
-            <th className="table-th text-center">Action</th>
+            <Th>Customer Name</Th>
+            <Th>Phone & Contact</Th>
+            <Th>Account Type</Th>
+            <Th>Vehicles</Th>
+            <Th className="text-right">Lifetime Spent</Th>
+            <Th className="text-center">Action</Th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
           {customers.map((c) => (
             <tr key={c.id} className="hover:bg-slate-50/70 transition-colors">
-              <td className="table-td">
+              <Td>
                 <div className="font-bold text-slate-900 text-xs sm:text-sm">{cleanText(c.name)}</div>
-                {c.email && <div className="text-[11px] text-slate-400">{c.email}</div>}
-              </td>
-              <td className="table-td">
+                {c.email && <div className="text-xs text-slate-400">{c.email}</div>}
+              </Td>
+              <Td>
                 <div className="font-mono text-xs text-slate-700 font-semibold tabular-nums">{c.phone}</div>
-              </td>
-              <td className="table-td">
+              </Td>
+              <Td>
                 {c.fleetCompany ? (
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap">
                     Fleet: {cleanText(c.fleetCompany.companyName)}
                   </span>
                 ) : c.customerType === 'MEMBERSHIP' ? (
-                  <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                  <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold border whitespace-nowrap ${
                     c.membershipTier === 'PLATINUM'
                       ? 'bg-purple-50 text-purple-700 border-purple-200'
                       : c.membershipTier === 'GOLD'
@@ -70,34 +71,33 @@ export default function CustomerTable({ customers, onSelectCustomer }: CustomerT
                     ★ {c.membershipTier || 'STANDARD'} Member
                   </span>
                 ) : (
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 text-slate-600 border border-slate-200">
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap">
                     Retail Customer
                   </span>
                 )}
-              </td>
-              <td className="table-td">
+              </Td>
+              <Td>
                 <div className="flex items-center gap-1 text-xs text-slate-600">
                   <Car size={13} className="text-slate-400" />
                   <span>{c.vehicles?.length || 0} Registered</span>
                 </div>
-              </td>
-              <td className="table-td text-right font-mono font-bold text-slate-900 tabular-nums">
+              </Td>
+              <Td className="text-right font-bold text-slate-900 tabular-nums">
                 {formatCurrency(centsToDollars(c.totalSpendCents || 0), currencySymbol)}
-              </td>
-              <td className="table-td text-center">
-                <button
+              </Td>
+              <Td className="text-center">
+                <Button
                   type="button"
                   onClick={() => onSelectCustomer?.(c)}
-                  className="p-1.5 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
+                  variant="ghost" size="icon"
                   title="View History"
                 >
                   <ExternalLink size={15} />
-                </button>
-              </td>
+                </Button>
+              </Td>
             </tr>
           ))}
         </tbody>
-      </table>
-    </div>
+      </Table>
   );
 }

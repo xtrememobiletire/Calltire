@@ -270,6 +270,13 @@ export function resolveJobTimezone(job?: {
   return resolveTimezoneFromCoords(job.serviceLatitude, job.serviceLongitude, job.countryCode);
 }
 
+/** 47 → "47m", 150 → "3h", 4400 → "3d" */
+function formatSpan(minutes: number): string {
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.round(minutes / 60);
+  return hours < 48 ? `${hours}h` : `${Math.round(hours / 24)}d`;
+}
+
 /**
  * Returns dual-clock presentation (Customer Local + PKT Shift + Live Countdown)
  * for roadside and fleet work orders.
@@ -359,23 +366,14 @@ export function formatJobWindowDual(
   let isOverdue: boolean;
 
   if (diffMinutes < -15) {
-    statusBadge = `${Math.abs(diffMinutes)}m overdue`;
+    statusBadge = `${formatSpan(-diffMinutes)} overdue`;
     isOverdue = true;
   } else if (diffMinutes >= -15 && diffMinutes <= 5) {
     statusBadge = 'Due now';
     isOverdue = false;
-  } else if (diffMinutes > 5 && diffMinutes < 60) {
-    statusBadge = `in ${diffMinutes}m`;
-    isOverdue = false;
   } else {
-    const hours = Math.round(diffMinutes / 60);
-    if (diffMinutes > 0) {
-      statusBadge = `in ${hours}h`;
-      isOverdue = false;
-    } else {
-      statusBadge = `${Math.abs(hours)}h overdue`;
-      isOverdue = true;
-    }
+    statusBadge = `in ${formatSpan(diffMinutes)}`;
+    isOverdue = false;
   }
 
   return { customerWindow, pktWindow, statusBadge, isOverdue, customerTzAbbr };

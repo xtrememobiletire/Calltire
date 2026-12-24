@@ -1,5 +1,6 @@
 import { Car, Truck } from 'lucide-react';
 import { cleanText, formatVehicleName, formatPlateBadge, formatTireSpecBadge } from '../../utils/displayFormatters';
+import { Table, Td, Th } from '../ui/Table';
 
 interface Vehicle {
   id: string;
@@ -28,14 +29,13 @@ export default function VehicleTable({ vehicles }: VehicleTableProps) {
   if (!vehicles || vehicles.length === 0) return null;
 
   return (
-    <div className="table-container">
-      <table className="w-full text-left border-collapse">
+    <Table framed>
         <thead>
           <tr>
-            <th className="table-th">Vehicle Make & Model</th>
-            <th className="table-th">Plate / VIN</th>
-            <th className="table-th">Tire Specification</th>
-            <th className="table-th">Owner / Account</th>
+            <Th>Vehicle Make & Model</Th>
+            <Th>Plate / VIN</Th>
+            <Th>Tire Specification</Th>
+            <Th>Owner / Account</Th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
@@ -47,15 +47,15 @@ export default function VehicleTable({ vehicles }: VehicleTableProps) {
                 const tireBadge = formatTireSpecBadge(v.tireSize);
                 return (
                   <>
-                    <td className="table-td">
+                    <Td>
                       <div className="font-bold text-slate-900 text-xs sm:text-sm flex items-center gap-2">
                         <Car size={15} className="text-red-600 shrink-0" />
                         <span>{vehName}</span>
                       </div>
-                    </td>
-                    <td className="table-td">
+                    </Td>
+                    <Td>
                       {plateBadge.isPlaceholder ? (
-                        <span className="inline-block font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-500 border border-slate-200">
+                        <span className="inline-block font-mono text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-500 border border-slate-200 whitespace-nowrap">
                           {plateBadge.text}
                         </span>
                       ) : (
@@ -63,20 +63,20 @@ export default function VehicleTable({ vehicles }: VehicleTableProps) {
                           {plateBadge.text}
                         </div>
                       )}
-                      {v.vin && <div className="font-mono text-[10px] text-slate-400 truncate mt-0.5">{v.vin}</div>}
-                    </td>
-                    <td className="table-td">
+                      {v.vin && <div className="font-mono text-xs text-slate-400 truncate mt-0.5">{v.vin}</div>}
+                    </Td>
+                    <Td>
                       {tireBadge.isPlaceholder ? (
-                        <span className="inline-block px-2 py-0.5 rounded font-mono text-xs bg-slate-100 text-slate-600 border border-slate-200">
+                        <span className="inline-block px-2 py-0.5 rounded font-mono text-xs bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap">
                           {tireBadge.text}
                         </span>
                       ) : (
-                        <span className="inline-block px-2 py-0.5 rounded font-mono font-bold text-xs bg-red-50 text-red-700 border border-red-200 tabular-nums">
+                        <span className="inline-block px-2 py-0.5 rounded font-mono font-bold text-xs bg-red-50 text-red-700 border border-red-200 tabular-nums whitespace-nowrap">
                           {tireBadge.text}
                         </span>
                       )}
-                    </td>
-                    <td className="table-td">
+                    </Td>
+                    <Td>
                       {v.fleetCompany ? (
                         <div className="flex items-center gap-1 text-xs text-blue-700 font-semibold">
                           <Truck size={13} />
@@ -89,14 +89,13 @@ export default function VehicleTable({ vehicles }: VehicleTableProps) {
                       ) : (
                         <span className="text-slate-400 text-xs">Unassigned</span>
                       )}
-                    </td>
+                    </Td>
                   </>
                 );
               })()}
             </tr>
           ))}
         </tbody>
-      </table>
-    </div>
+      </Table>
   );
 }

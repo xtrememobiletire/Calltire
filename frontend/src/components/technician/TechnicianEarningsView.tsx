@@ -66,12 +66,12 @@ export default function TechnicianEarningsView({
                       #{job.jobCode || job.jobNumber}
                     </span>
                     {hasFee ? (
-                      <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                      <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 whitespace-nowrap">
                         +{formatCurrency(feeDollars, currencySymbol)}
                       </span>
                     ) : (
                       <span 
-                        className="text-[10px] font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full border border-slate-200"
+                        className="text-xs font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full border border-slate-200 whitespace-nowrap"
                         title="Technician fee not yet stated by accountant"
                       >
                         Pending Audit
@@ -83,25 +83,25 @@ export default function TechnicianEarningsView({
                     <div className="text-xs font-bold text-slate-900">
                       {job.customer?.fullName || job.customer?.name || job.recipientName || 'Walk-in'}
                     </div>
-                    <div className="text-[11px] text-slate-500 truncate">
+                    <div className="text-xs text-slate-500 truncate">
                       {job.serviceAddress}
                     </div>
                     {job.vehicle && (
-                      <div className="text-[11px] text-slate-600 font-medium">
+                      <div className="text-xs text-slate-600 font-medium">
                         {job.vehicle.year || ''} {job.vehicle.make} {job.vehicle.model}
                       </div>
                     )}
                   </div>
                 </div>
 
-                <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+                <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
                   <span className="flex items-center gap-1 font-medium">
                     <Calendar className="w-3 h-3 text-slate-400" />
                     <span>{completedDate}</span>
                   </span>
                   <div className="flex items-center gap-1.5">
                     {job.paymentMethod && (
-                      <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">
+                      <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 whitespace-nowrap">
                         {job.paymentMethod.replace('_', ' ')}
                       </span>
                     )}

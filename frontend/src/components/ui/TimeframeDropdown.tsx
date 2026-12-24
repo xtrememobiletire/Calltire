@@ -1,4 +1,5 @@
 import { Calendar } from 'lucide-react';
+import Select from './Select';
 
 interface TimeframeDropdownProps {
   value: string;
@@ -23,17 +24,17 @@ export default function TimeframeDropdown({
   return (
     <div className={`relative inline-flex items-center ${className}`}>
       <Calendar className="w-3.5 h-3.5 absolute left-3 text-slate-400 pointer-events-none" />
-      <select
+      <Select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="select-base pl-8 pr-7 py-1.5 text-xs font-semibold bg-white border border-slate-200 text-slate-700 rounded-lg cursor-pointer"
+        className="pl-8 pr-7"
       >
         {options.map((opt) => (
           <option key={opt.value} value={opt.value}>
             {opt.label}
           </option>
         ))}
-      </select>
+      </Select>
     </div>
   );
 }

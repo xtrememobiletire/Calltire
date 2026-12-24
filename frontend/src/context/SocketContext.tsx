@@ -73,7 +73,6 @@ interface SocketContextType {
     transferType?: 'INBOUND_MOTORIST' | 'OUTBOUND_LEAD';
   }) => Promise<void>;
   dialOutbound: (phoneNumber: string, contactName?: string, leadId?: string) => void;
-  simulateIncomingCall: (from?: string, fromName?: string) => void;
   markNotificationsAsRead: () => void;
   openChatJob: (job: ActiveChatJob) => void;
   closeChatJob: () => void;
@@ -351,23 +350,6 @@ export function SocketProvider({ children }: { children: ReactNode }) {
     setActiveChatJob(null);
   };
 
-  const simulateIncomingCall = (
-    from = '+1 (416) 555-0199',
-    fromName = 'Roadside Driver Marcus'
-  ) => {
-    if (agentMode !== 'INBOUND') {
-      toast.warning('Agent is not in Inbound mode. Switch presence to "Inbound" in top navigation to receive hotline calls.');
-      return;
-    }
-    setIncomingCall({
-      callId: `call-${Date.now()}`,
-      from,
-      fromName,
-      region: country,
-      timestamp: new Date().toISOString(),
-    });
-  };
-
   const acceptTransfer = () => {
     if (incomingTransfer) {
       setActiveCall({
@@ -439,7 +421,6 @@ export function SocketProvider({ children }: { children: ReactNode }) {
         declineTransfer,
         transferCallToDm,
         dialOutbound,
-        simulateIncomingCall,
         markNotificationsAsRead,
         openChatJob,
         closeChatJob,

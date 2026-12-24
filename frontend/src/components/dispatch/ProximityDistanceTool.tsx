@@ -1,72 +1,101 @@
-import { useState } from 'react';
-import { MapPin, Navigation, Sparkles } from 'lucide-react';
-import Card from '../ui/Card';
+import { useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import Panel from '../ui/Panel';
+import AddressAutocompleteInput, { type GeocodeLocation } from '../common/AddressAutocompleteInput';
+import { useTenant } from '../../context/TenantContext';
+import { userService } from '../../services/userService';
+import { estimateDrive } from '../../utils/geo';
 
-export default function ProximityDistanceTool() {
-  const [targetAddress, setTargetAddress] = useState('');
-  const [calculatedDrivers, setCalculatedDrivers] = useState<any[]>([]);
-  const [isCalculating, setIsCalculating] = useState(false);
+const MAX_RESULTS = 5;
 
-  const handleCalculate = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!targetAddress) return;
+interface ProximityDistanceToolProps {
+  /** Drivers with an active job; undefined while unknown. */
+  busyDriverIds?: string[];
+}
 
-    setIsCalculating(true);
-    // Proximity calculation simulation
-    setTimeout(() => {
-      setCalculatedDrivers([
-        { name: 'Marcus Vance', van: 'Van #04 (Ford Transit)', distance: '4.2 km', eta: '11 mins', status: 'AVAILABLE' },
-        { name: 'Samir Patel', van: 'Van #02 (Mercedes Sprinter)', distance: '7.8 km', eta: '19 mins', status: 'AVAILABLE' },
-        { name: 'Devon Lee', van: 'Rig #08 (RAM 3500)', distance: '12.4 km', eta: '28 mins', status: 'BUSY' },
-      ]);
-      setIsCalculating(false);
-    }, 400);
-  };
+/** Rank the region's own drivers by estimated drive time from their last saved location. */
+export default function ProximityDistanceTool({ busyDriverIds }: ProximityDistanceToolProps) {
+  const { country } = useTenant();
+  const [address, setAddress] = useState('');
+  const [target, setTarget] = useState<(GeocodeLocation & { country: string }) | null>(null);
+  const activeTarget = target?.country === country ? target : null;
+
+  const { data: drivers = [], isLoading, isError } = useQuery({
+    queryKey: ['drivers', country],
+    queryFn: () => userService.getDrivers(country),
+    enabled: Boolean(activeTarget),
+  });
+
+  const { nearest, unlocated } = useMemo(() => {
+    const own = drivers.filter((d) => !d.assignedVehicle?.startsWith('EXTERNAL'));
+    if (!activeTarget) return { nearest: [], unlocated: 0 };
+    const located = own.flatMap((d) =>
+      d.latitude != null && d.longitude != null
+        ? [{ ...d, ...estimateDrive(activeTarget.latitude, activeTarget.longitude, d.latitude, d.longitude) }]
+        : []
+    );
+    return {
+      nearest: located.sort((a, b) => a.distanceKm - b.distanceKm).slice(0, MAX_RESULTS),
+      unlocated: own.length - located.length,
+    };
+  }, [drivers, activeTarget]);
 
   return (
-    <Card title="Driver Proximity & Routing Tool" icon={Navigation}>
-      <form onSubmit={handleCalculate} className="flex gap-2 mb-4">
-        <div className="relative flex-1">
-          <MapPin className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-red-500" />
-          <input
-            type="text"
-            value={targetAddress}
-            onChange={(e) => setTargetAddress(e.target.value)}
-            placeholder="Enter breakdown address or postal code (e.g., M5V 2T6)..."
-            className="input-base pl-9 py-2 text-xs"
-          />
-        </div>
-        <button
-          type="submit"
-          disabled={isCalculating || !targetAddress}
-          className="btn-primary px-4 py-2 text-xs shrink-0"
-        >
-          <Sparkles size={14} />
-          <span>{isCalculating ? 'Computing...' : 'Find Nearest Driver'}</span>
-        </button>
-      </form>
+    <Panel title="Find the nearest driver" className="overflow-visible">
+      <div className="p-4 sm:px-5">
+      <AddressAutocompleteInput
+        value={address}
+        onChange={(value) => {
+          setAddress(value);
+          setTarget(null);
+        }}
+        onSelectLocation={(location) => setTarget({ ...location, country })}
+        countryCode={country}
+        placeholder="Address or postal code"
+      />
 
-      {calculatedDrivers.length > 0 && (
-        <div className="space-y-2">
-          <h5 className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-            Optimal Driver Recommendations
-          </h5>
-          <div className="divide-y divide-slate-100 border border-slate-200 rounded-lg overflow-hidden">
-            {calculatedDrivers.map((drv, i) => (
-              <div key={i} className="p-2.5 flex items-center justify-between text-xs bg-white hover:bg-slate-50">
-                <div>
-                  <div className="font-bold text-slate-800">{drv.name}</div>
-                  <div className="text-[11px] text-slate-400">{drv.van}</div>
-                </div>
-                <div className="text-right">
-                  <div className="font-mono font-bold text-red-600">{drv.distance}</div>
-                  <div className="text-[11px] font-semibold text-emerald-600">ETA ~{drv.eta}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+      {!activeTarget ? (
+        <p className="mt-3 text-xs text-slate-500">Choose a suggested address to rank drivers.</p>
+      ) : isLoading ? (
+        <p className="mt-3 text-xs text-slate-500">Loading drivers</p>
+      ) : isError ? (
+        <p role="alert" className="mt-3 text-xs text-red-700">Could not load drivers.</p>
+      ) : (
+        <>
+          {nearest.length === 0 ? (
+            <p className="mt-3 text-xs text-slate-500">No drivers in this region have a saved location.</p>
+          ) : (
+            <ul className="mt-3 divide-y divide-slate-100">
+              {nearest.map((d) => (
+                <li key={d.id} className="py-2.5 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-[13px] font-medium leading-5 text-slate-900 truncate">{d.fullName}</p>
+                    <p className="text-xs text-slate-500 truncate">
+                      {[
+                        d.assignedVehicle,
+                        busyDriverIds ? (busyDriverIds.includes(d.id) ? 'On a job' : 'No active job') : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </p>
+                  </div>
+                  <div className="text-right shrink-0 tabular-nums">
+                    <p className="text-[13px] font-semibold leading-5 text-slate-900">
+                      {d.etaMinutes === null ? 'Out of area' : `~${d.etaMinutes} min`}
+                    </p>
+                    <p className="text-xs text-slate-500">~{d.distanceKm} km</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="mt-2 text-xs text-slate-500">
+            Estimated from last saved locations, not live traffic.
+            {unlocated > 0 && ` ${unlocated} driver${unlocated === 1 ? ' has' : 's have'} no saved location.`}
+          </p>
+        </>
       )}
-    </Card>
+      </div>
+    </Panel>
   );
 }

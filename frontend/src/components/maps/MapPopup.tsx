@@ -1,107 +1,60 @@
 import type { MapCustomer, MapFleet, MapJob } from '../../services/mapService';
 
+type Value = string | number | null | undefined | false;
+
+const ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+
+/** Names and addresses come from public forms and Mapbox renders popups as HTML, so every value must be escaped. */
+const escape = (value: Value) => String(value || '').replace(/[&<>"']/g, (char) => ESCAPES[char]);
+
+const words = (value: string) => {
+  const text = value.replaceAll('_', ' ').toLowerCase();
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
+
+const line = (value: Value) =>
+  value ? `<div style="font-size:12px;line-height:18px;color:#475569">${escape(value)}</div>` : '';
+
+const phoneLine = (phone: Value) =>
+  phone
+    ? `<div style="font-size:12px;line-height:18px"><a href="tel:${escape(phone)}" style="color:#0f172a;font-weight:500">${escape(phone)}</a></div>`
+    : '';
+
+const popup = (title: Value, note: Value, body: string) => `
+  <div style="font-family:'Plus Jakarta Sans',sans-serif;color:#0f172a;min-width:200px;padding:2px 14px 2px 2px">
+    <div style="font-size:13px;line-height:20px;font-weight:600">${escape(title)}</div>
+    ${line(note)}
+    ${body}
+  </div>`;
+
 export function createCustomerPopupHtml(customer: MapCustomer): string {
-  return `
-    <div style="font-family: inherit; font-size: 13px; line-height: 1.4; color: #0f172a; min-width: 200px; padding: 2px;">
-      <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px;">
-        <span style="font-weight: 700; font-size: 14px; color: #0f172a;">${customer.fullName}</span>
-        <span style="font-size: 10px; font-weight: 700; background: #fee2e2; color: #dc2626; padding: 2px 6px; border-radius: 9999px;">
-          ${customer.customerType || 'RETAIL'}
-        </span>
-      </div>
-      <div style="font-size: 12px; color: #64748b; margin-bottom: 6px;">
-        📍 ${customer.address || 'Address on file'}
-      </div>
-      <div style="font-size: 12px; margin-bottom: 4px;">
-        📞 <a href="tel:${customer.phone}" style="color: #2563eb; text-decoration: none; font-weight: 600;">${customer.phone}</a>
-      </div>
-      ${
-        customer.email
-          ? `<div style="font-size: 11px; color: #64748b;">✉️ ${customer.email}</div>`
-          : ''
-      }
-    </div>
-  `;
+  return popup(
+    customer.fullName,
+    words(customer.customerType || 'RETAIL'),
+    phoneLine(customer.phone) + line(customer.address || 'No address recorded') + line(customer.email)
+  );
 }
 
 export function createFleetPopupHtml(fleet: MapFleet): string {
-  const statusColor =
-    fleet.status === 'APPROVED' ? '#16a34a' : fleet.status === 'PENDING' ? '#d97706' : '#dc2626';
-  return `
-    <div style="font-family: inherit; font-size: 13px; line-height: 1.4; color: #0f172a; min-width: 220px; padding: 2px;">
-      <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px;">
-        <span style="font-weight: 700; font-size: 14px; color: #0f172a;">${fleet.name}</span>
-        <span style="font-size: 10px; font-weight: 700; color: ${statusColor}; background: #f1f5f9; padding: 2px 6px; border-radius: 9999px;">
-          ${fleet.status}
-        </span>
-      </div>
-      <div style="font-size: 11px; font-family: monospace; color: #64748b; margin-bottom: 6px;">
-        Code: ${fleet.fleetCode}
-      </div>
-      <div style="font-size: 12px; color: #475569; margin-bottom: 4px;">
-        👤 ${fleet.contactPerson}
-      </div>
-      <div style="font-size: 12px; margin-bottom: 4px;">
-        📞 <a href="tel:${fleet.phone}" style="color: #2563eb; text-decoration: none; font-weight: 600;">${fleet.phone}</a>
-      </div>
-      ${
-        fleet.address
-          ? `<div style="font-size: 11px; color: #64748b;">📍 ${fleet.address}</div>`
-          : ''
-      }
-    </div>
-  `;
+  return popup(
+    fleet.name,
+    `${fleet.fleetCode} · ${words(fleet.status)}`,
+    line(fleet.contactPerson) + phoneLine(fleet.phone) + line(fleet.address)
+  );
 }
 
 export function createJobPopupHtml(job: MapJob): string {
-  const statusColor =
-    job.status === 'COMPLETED'
-      ? '#16a34a'
-      : job.status === 'IN_PROGRESS' || job.status === 'ASSIGNED'
-      ? '#2563eb'
-      : job.status === 'CANCELLED'
-      ? '#dc2626'
-      : '#d97706';
-
-  return `
-    <div style="font-family: inherit; font-size: 13px; line-height: 1.4; color: #0f172a; min-width: 230px; padding: 2px;">
-      <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px;">
-        <span style="font-weight: 800; font-family: monospace; font-size: 13px; color: #0f172a;">#${job.jobCode}</span>
-        <span style="font-size: 10px; font-weight: 700; color: #ffffff; background: ${statusColor}; padding: 2px 7px; border-radius: 9999px; text-transform: uppercase;">
-          ${job.status.replace('_', ' ')}
-        </span>
-      </div>
-      <div style="font-size: 12px; font-weight: 600; color: #0f172a; margin-bottom: 4px;">
-        👤 ${job.customer?.fullName || job.recipientName || 'Customer'}
-      </div>
-      <div style="font-size: 12px; color: #475569; margin-bottom: 4px;">
-        📍 ${job.serviceAddress}
-      </div>
-      ${
-        job.recipientPhone || job.customer?.phone
-          ? `<div style="font-size: 12px; margin-bottom: 4px;">
-              📞 <a href="tel:${job.recipientPhone || job.customer?.phone}" style="color: #2563eb; text-decoration: none; font-weight: 600;">${job.recipientPhone || job.customer?.phone}</a>
-            </div>`
-          : ''
-      }
-      ${
-        job.vehicle
-          ? `<div style="font-size: 11px; color: #64748b; margin-top: 4px; padding-top: 4px; border-top: 1px solid #e2e8f0;">
-              🚗 ${job.vehicle.year || ''} ${job.vehicle.make || ''} ${job.vehicle.model || ''}
-              ${job.vehicle.licensePlate ? `• Plate: <b>${job.vehicle.licensePlate}</b>` : ''}
-              ${job.vehicle.tireSize ? `<br>🛞 Size: <b>${job.vehicle.tireSize}</b>` : ''}
-            </div>`
-          : ''
-      }
-      ${
-        job.driver
-          ? `<div style="font-size: 11px; color: #059669; font-weight: 600; margin-top: 4px;">
-              🧑‍🔧 Driver: ${job.driver.fullName}
-            </div>`
-          : `<div style="font-size: 11px; color: #d97706; font-weight: 600; margin-top: 4px;">
-              ⏳ Unassigned
-            </div>`
-      }
-    </div>
-  `;
+  const { vehicle } = job;
+  const vehicleName = vehicle && [vehicle.year, vehicle.make, vehicle.model].filter(Boolean).join(' ');
+  const vehicleDetails = vehicle && [vehicle.licensePlate, vehicle.tireSize].filter(Boolean).join(' · ');
+  return popup(
+    job.jobCode,
+    [words(job.status), job.urgency === 'URGENT' && 'Urgent'].filter(Boolean).join(' · '),
+    line(job.customer?.fullName || job.recipientName || 'Customer') +
+      phoneLine(job.recipientPhone || job.customer?.phone) +
+      line(job.serviceAddress) +
+      line(vehicleName) +
+      line(vehicleDetails) +
+      line(job.driver ? `Driver: ${job.driver.fullName}` : 'No driver yet')
+  );
 }

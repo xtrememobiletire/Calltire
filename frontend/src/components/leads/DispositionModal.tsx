@@ -1,13 +1,20 @@
-import { useState, useEffect, useMemo, type FormEvent } from 'react';
+import { useEffect, useId, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
-import Modal from '../ui/Modal';
 import { useAuth } from '../../context/AuthContext';
-import { Clock } from 'lucide-react';
-import { 
-  resolveLeadTimezone, 
-  zonedWallTimeToUtc, 
-  formatDualPktAndCustomerTime 
-} from '../../utils/date';
+import { resolveLeadTimezone, zonedWallTimeToUtc } from '../../utils/date';
+import { cleanText } from '../../utils/displayFormatters';
+import Button from '../ui/Button';
+import Dialog from '../ui/Dialog';
+import Select from '../ui/Select';
+import Textarea from '../ui/Textarea';
+import CallbackFields from './CallbackFields';
+import OutcomeButtons from './OutcomeButtons';
+import { CALL_OUTCOMES, DISQUALIFY_REASONS, NO_CALLBACK } from './leadDisplay';
+
+const MANAGER_OUTCOMES = [...CALL_OUTCOMES, { value: 'CONVERTED', label: 'Deal won' }];
+const REASONS = DISQUALIFY_REASONS.filter(
+  ([value]) => value !== 'NO_COMMERCIAL_FLEET' && value !== 'CREDIT_TERMS_REJECTED'
+);
 
 interface DispositionModalProps {
   lead: any | null;
@@ -35,13 +42,13 @@ export default function DispositionModal({
   onSubmit,
   isPending,
 }: DispositionModalProps) {
+  const id = useId();
   const { user } = useAuth();
   const canConvert = user?.role === 'ADMIN' || user?.role === 'GENERAL_MANAGER';
   const [selectedDisposition, setSelectedDisposition] = useState<string>('INTERESTED');
   const [dispositionNotes, setDispositionNotes] = useState('');
-  const [callbackDate, setCallbackDate] = useState('');
-  const [callbackDay, setCallbackDay] = useState('');
-  const [callbackTime, setCallbackTime] = useState('');
+  const [callback, setCallback] = useState(NO_CALLBACK);
+  const { date: callbackDate, day: callbackDay, time: callbackTime } = callback;
   const [callbackTimezone, setCallbackTimezone] = useState('America/Toronto');
   const [dispositionReason, setDispositionReason] = useState('NOT_INTERESTED');
 
@@ -49,54 +56,13 @@ export default function DispositionModal({
     if (lead) {
       setSelectedDisposition('INTERESTED');
       setDispositionNotes('');
-      setCallbackDate('');
-      setCallbackDay('');
-      setCallbackTime('');
+      setCallback(NO_CALLBACK);
       setCallbackTimezone(resolveLeadTimezone(lead));
       setDispositionReason('NOT_INTERESTED');
     }
   }, [lead]);
 
-  const dualClockPreview = useMemo(() => {
-    if (!callbackDate || !callbackTime) return null;
-    const timeParts = callbackTime.match(/(\d{1,2}):(\d{2})/);
-    if (!timeParts) return null;
-    let hour = parseInt(timeParts[1], 10);
-    const minute = parseInt(timeParts[2], 10);
-    if (/pm/i.test(callbackTime) && hour < 12) hour += 12;
-    if (/am/i.test(callbackTime) && hour === 12) hour = 0;
-    const tz = callbackTimezone || resolveLeadTimezone(lead);
-    const utcDate = zonedWallTimeToUtc(callbackDate, hour, minute, tz);
-    return formatDualPktAndCustomerTime(utcDate, tz);
-  }, [callbackDate, callbackTime, callbackTimezone, lead]);
-
-  const setQuickCallback = (hoursFromNow: number) => {
-    const tz = callbackTimezone || resolveLeadTimezone(lead);
-    const target = new Date(Date.now() + hoursFromNow * 3600 * 1000);
-    const parts = new Intl.DateTimeFormat('en-US', {
-      timeZone: tz,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    }).formatToParts(target);
-    const y = parts.find((p) => p.type === 'year')?.value;
-    const m = parts.find((p) => p.type === 'month')?.value;
-    const d = parts.find((p) => p.type === 'day')?.value;
-    const hr = parts.find((p) => p.type === 'hour')?.value || '10';
-    const min = parts.find((p) => p.type === 'minute')?.value || '00';
-    if (y && m && d) {
-      setCallbackDate(`${y}-${m}-${d}`);
-      const dt = new Date(`${y}-${m}-${d}T00:00:00`);
-      const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-      setCallbackDay(days[dt.getDay()]);
-    }
-    setCallbackTime(`${hr}:${min}`);
-  };
-
-  if (!lead) return null;
+  if (!isOpen || !lead) return null;
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -104,7 +70,7 @@ export default function DispositionModal({
 
     if (selectedDisposition === 'CALLBACK') {
       if (!callbackDate || !callbackTime) {
-        toast.error('Callback date and time are required');
+        toast.error('Choose a date and time for the callback');
         return;
       }
       try {
@@ -116,11 +82,11 @@ export default function DispositionModal({
         const tz = callbackTimezone || resolveLeadTimezone(lead);
         const utcDate = zonedWallTimeToUtc(callbackDate, hour, minute, tz);
         if (utcDate.getTime() <= Date.now()) {
-          toast.error('Callback date and time must be set in the future');
+          toast.error('The callback time has passed. Choose a later one.');
           return;
         }
       } catch {
-        toast.error('Invalid callback date or time');
+        toast.error('The callback date or time is not valid. Check both fields.');
         return;
       }
     }
@@ -142,204 +108,76 @@ export default function DispositionModal({
   };
 
   return (
-    <Modal
-      isOpen={isOpen}
+    <Dialog
+      title="Log call outcome"
+      description={[cleanText(lead.companyName), lead.contactPerson, lead.phone].filter(Boolean).join(' · ')}
       onClose={onClose}
-      title={`Log Call Outcome — ${lead.companyName}`}
-      maxWidth="max-w-md"
+      closeOnBackdrop
     >
-      <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">
-        <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl">
-          <div className="font-bold text-sm text-slate-900">{lead.companyName}</div>
-          <div className="text-slate-600 mt-0.5">
-            Contact: <span className="font-semibold">{lead.contactPerson}</span> •{' '}
-            <span className="font-mono text-slate-800 font-bold">{lead.phone}</span>
-          </div>
-        </div>
-
-        <div>
-          <label className="block font-bold text-slate-700 uppercase tracking-wider mb-2 font-mono">
-            Call Outcome *
-          </label>
-          <div className="grid grid-cols-2 gap-2">
-            {[
-              { value: 'INTERESTED', label: 'Interested / Qualified', color: 'border-purple-500 bg-purple-50 text-purple-800' },
-              { value: 'CALLBACK', label: 'Callback Requested', color: 'border-blue-500 bg-blue-50 text-blue-800' },
-              { value: 'RNC', label: 'RNC (Dead Line)', color: 'border-rose-600 bg-rose-50 text-rose-800' },
-              { value: 'NO_ANSWER', label: 'No Answer / Ringing', color: 'border-amber-400 bg-amber-50 text-amber-800' },
-              { value: 'VOICEMAIL', label: 'Left Voicemail', color: 'border-purple-400 bg-purple-50 text-purple-800' },
-              { value: 'NOT_INTERESTED', label: 'Not Interested', color: 'border-slate-400 bg-slate-100 text-slate-700' },
-              { value: 'WRONG_NUMBER', label: 'Wrong Number', color: 'border-rose-400 bg-rose-50 text-rose-700' },
-              ...(canConvert ? [{ value: 'CONVERTED', label: 'Direct Fleet Deal', color: 'border-emerald-500 bg-emerald-50 text-emerald-800' }] : []),
-            ].map((disp) => (
-              <button
-                key={disp.value}
-                type="button"
-                onClick={() => setSelectedDisposition(disp.value)}
-                className={`py-2 px-3 rounded-xl border text-xs font-bold text-left transition cursor-pointer ${
-                  selectedDisposition === disp.value
-                    ? `${disp.color} ring-2 ring-red-500 ring-offset-1`
-                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                {disp.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* If Callback Requested */}
-        {selectedDisposition === 'CALLBACK' && (
-          <div className="p-3 bg-blue-50/90 border border-blue-200 rounded-xl space-y-2.5">
-            <div className="font-bold text-blue-900 text-xs">Schedule Follow-up Callback</div>
-
-            {/* Quick Presets */}
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="text-[10px] uppercase font-bold text-blue-700 font-mono">Quick:</span>
-              <button
-                type="button"
-                onClick={() => setQuickCallback(2)}
-                className="px-2 py-0.5 rounded-lg bg-blue-100 hover:bg-blue-200 text-blue-800 text-[11px] font-semibold transition"
-              >
-                +2 Hours
-              </button>
-              <button
-                type="button"
-                onClick={() => setQuickCallback(24)}
-                className="px-2 py-0.5 rounded-lg bg-blue-100 hover:bg-blue-200 text-blue-800 text-[11px] font-semibold transition"
-              >
-                +24 Hours
-              </button>
-              <button
-                type="button"
-                onClick={() => setQuickCallback(48)}
-                className="px-2 py-0.5 rounded-lg bg-blue-100 hover:bg-blue-200 text-blue-800 text-[11px] font-semibold transition"
-              >
-                +2 Days
-              </button>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <div>
-                <label className="block font-semibold text-blue-800 mb-1 text-[11px]">Date</label>
-                <input
-                  type="date"
-                  value={callbackDate}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setCallbackDate(val);
-                    if (val) {
-                      const [y, m, d] = val.split('-').map(Number);
-                      const dt = new Date(y, m - 1, d);
-                      const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-                      setCallbackDay(days[dt.getDay()]);
-                    }
-                  }}
-                  className="w-full px-2 py-1.5 text-xs rounded-lg border border-blue-200 bg-white"
-                />
-              </div>
-              <div>
-                <label className="block font-semibold text-blue-800 mb-1 text-[11px]">Day</label>
-                <input
-                  type="text"
-                  readOnly
-                  value={callbackDay}
-                  placeholder="e.g. Wed"
-                  className="w-full px-2 py-1.5 text-xs rounded-lg border border-blue-200 bg-blue-100/50"
-                />
-              </div>
-              <div>
-                <label className="block font-semibold text-blue-800 mb-1 text-[11px]">Time (24h)</label>
-                <input
-                  type="time"
-                  value={callbackTime}
-                  onChange={(e) => setCallbackTime(e.target.value)}
-                  className="w-full px-2 py-1.5 text-xs rounded-lg border border-blue-200 bg-white"
-                />
-              </div>
-              <div>
-                <label className="block font-semibold text-blue-800 mb-1 text-[11px]">Timezone</label>
-                <select
-                  value={callbackTimezone}
-                  onChange={(e) => setCallbackTimezone(e.target.value)}
-                  className="w-full px-2 py-1.5 text-xs rounded-lg border border-blue-200 bg-white"
-                >
-                  <option value="America/Toronto">Eastern (Toronto/NY)</option>
-                  <option value="America/Chicago">Central (Chicago/Winnipeg)</option>
-                  <option value="America/Denver">Mountain (Denver/Calgary)</option>
-                  <option value="America/Phoenix">Mountain (Arizona)</option>
-                  <option value="America/Los_Angeles">Pacific (LA/Vancouver)</option>
-                  <option value="America/Halifax">Atlantic (Halifax)</option>
-                  <option value="Europe/London">UK (London GMT/BST)</option>
-                </select>
-              </div>
-            </div>
-
-            {/* Dual Clock Preview Banner */}
-            {dualClockPreview && (
-              <div className="p-2 rounded-lg bg-blue-100/70 border border-blue-300/80 text-[11px] text-blue-950 space-y-0.5">
-                <div className="flex items-center justify-between font-semibold">
-                  <span className="flex items-center gap-1">
-                    <Clock size={11} className="text-blue-700" /> Customer Local:
-                  </span>
-                  <span className="font-mono text-blue-900 font-bold">{dualClockPreview.customerLabel}</span>
-                </div>
-                <div className="flex items-center justify-between text-slate-700">
-                  <span>🇵🇰 Pakistan Shift (PKT):</span>
-                  <span className="font-mono font-semibold text-slate-900">{dualClockPreview.pktLabel}</span>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* If Disqualified outcome */}
-        {['NOT_INTERESTED', 'WRONG_NUMBER'].includes(selectedDisposition) && (
-          <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl space-y-2">
-            <div className="font-bold text-rose-900">Disqualification Root Cause</div>
-            <select
-              value={dispositionReason}
-              onChange={(e) => setDispositionReason(e.target.value)}
-              className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-rose-200 bg-white"
-            >
-              <option value="NOT_INTERESTED">Not Interested</option>
-              <option value="WRONG_NUMBER">Wrong Number / Inactive</option>
-              <option value="OUT_OF_SERVICE_AREA">Out of Service Area</option>
-              <option value="COMPETITOR_LOCKED">Locked into Competitor Contract</option>
-              <option value="FLEET_TOO_SMALL">Fleet Too Small</option>
-              <option value="OTHER">Other Reason</option>
-            </select>
-          </div>
-        )}
-
-        <div>
-          <label className="block font-semibold text-slate-700 mb-1">Call Notes</label>
-          <textarea
-            rows={2}
-            placeholder="Call notes & prospect feedback..."
-            value={dispositionNotes}
-            onChange={(e) => setDispositionNotes(e.target.value)}
-            className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white resize-none focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500"
+      <form onSubmit={handleSubmit}>
+        <div className="space-y-4 px-4 py-4 sm:px-5">
+          <OutcomeButtons
+            options={canConvert ? MANAGER_OUTCOMES : CALL_OUTCOMES}
+            value={selectedDisposition}
+            onSelect={setSelectedDisposition}
           />
+
+          {selectedDisposition === 'CALLBACK' && (
+            <section className="border-t border-slate-200 pt-4">
+              <h3 className="mb-3 text-[15px] font-semibold leading-6 text-slate-900">When to call back</h3>
+              <CallbackFields
+                lead={lead}
+                slot={callback}
+                onSlotChange={setCallback}
+                timezone={callbackTimezone}
+                onTimezoneChange={setCallbackTimezone}
+              />
+            </section>
+          )}
+
+          {['NOT_INTERESTED', 'WRONG_NUMBER'].includes(selectedDisposition) && (
+            <div>
+              <label htmlFor={`${id}-reason`} className="mb-1 block text-[13px] font-medium text-slate-700">
+                Reason for disqualifying
+              </label>
+              <Select id={`${id}-reason`} value={dispositionReason} onChange={(e) => setDispositionReason(e.target.value)}>
+                {REASONS.map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          )}
+
+          <div>
+            <label htmlFor={`${id}-notes`} className="mb-1 block text-[13px] font-medium text-slate-700">
+              Call notes
+            </label>
+            <Textarea
+              id={`${id}-notes`}
+              rows={3}
+              placeholder="What was said on the call"
+              value={dispositionNotes}
+              onChange={(e) => setDispositionNotes(e.target.value)}
+            />
+          </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-3.5 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-800 rounded-lg hover:bg-slate-100 transition cursor-pointer"
-          >
+        <div className="flex justify-end gap-2 border-t border-slate-200 px-4 py-3 sm:px-5">
+          <Button onClick={onClose} className="max-sm:min-h-11">
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
             type="submit"
+            variant="primary"
+            className="max-sm:min-h-11"
             disabled={!selectedDisposition || isPending || (selectedDisposition === 'CALLBACK' && (!callbackDate || !callbackTime))}
-            className="px-4 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs cursor-pointer shadow-xs disabled:opacity-50 transition"
           >
-            {isPending ? 'Logging...' : 'Save Outcome'}
-          </button>
+            {isPending ? 'Saving...' : 'Save outcome'}
+          </Button>
         </div>
       </form>
-    </Modal>
+    </Dialog>
   );
 }

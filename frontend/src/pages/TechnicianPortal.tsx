@@ -1,7 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Inbox } from 'lucide-react';
 import { jobService } from '../services/jobService';
 import { useAuth } from '../context/AuthContext';
 import { useTenant } from '../context/TenantContext';
@@ -16,6 +15,7 @@ import TechnicianPaymentModal from '../components/technician/TechnicianPaymentMo
 import TechnicianLiveMapModal from '../components/technician/TechnicianLiveMapModal';
 import { TechnicianJobDetailModal } from '../components/technician/TechnicianJobDetailModal';
 import { useLiveJobTracker } from '../hooks/useLiveJobTracker';
+import Button from '../components/ui/Button';
 
 export default function TechnicianPortal() {
   const { user } = useAuth();
@@ -34,7 +34,7 @@ export default function TechnicianPortal() {
   const [updatingJobId, setUpdatingJobId] = useState<string | null>(null);
 
   // Fetch driver assigned jobs
-  const { data: jobsResponse, isFetching, refetch } = useQuery({
+  const { data: jobsResponse, isFetching, isPending, isError, refetch } = useQuery({
     queryKey: ['technician-jobs', user?.id],
     queryFn: () => jobService.getJobs({ limit: 50, driverId: user?.id }),
     staleTime: 1000 * 30,
@@ -131,11 +131,11 @@ export default function TechnicianPortal() {
       { id: jobId, status: 'ACCEPTED' },
       {
         onSuccess: () => {
-          toast.success('Assignment accepted!');
+          toast.success('Job accepted');
           setActiveTab('ACTIVE');
         },
         onError: (err: any) => {
-          toast.error(err?.response?.data?.message || 'Failed to accept job');
+          toast.error(err?.response?.data?.message || 'Could not accept the job. Try again.');
         },
         onSettled: () => {
           setUpdatingJobId(null);
@@ -156,11 +156,11 @@ export default function TechnicianPortal() {
       },
       {
         onSuccess: () => {
-          toast.success('Assignment declined. Job returned to dispatch.');
+          toast.success('Job declined and sent back to dispatch');
           setDeclineModalJob(null);
         },
         onError: (err: any) => {
-          toast.error(err?.response?.data?.message || 'Failed to decline assignment');
+          toast.error(err?.response?.data?.message || 'Could not decline the job. Try again.');
         },
         onSettled: () => {
           setUpdatingJobId(null);
@@ -176,11 +176,11 @@ export default function TechnicianPortal() {
       { id: jobId, status: nextStatus },
       {
         onSuccess: () => {
-          const label = nextStatus === 'EN_ROUTE' ? 'En Route' : 'Arrived on Scene';
-          toast.success(`Job stage updated: ${label}`);
+          const label = nextStatus === 'EN_ROUTE' ? 'On the way' : 'Arrived';
+          toast.success(`Status changed: ${label}`);
         },
         onError: (err: any) => {
-          toast.error(err?.response?.data?.message || 'Failed to update stage');
+          toast.error(err?.response?.data?.message || 'Could not change the status. Try again.');
         },
         onSettled: () => {
           setUpdatingJobId(null);
@@ -211,11 +211,11 @@ export default function TechnicianPortal() {
       },
       {
         onSuccess: () => {
-          toast.success('Job marked completed! Payout recorded in History.');
+          toast.success('Job completed. You can find it in History.');
           setPaymentModalJob(null);
         },
         onError: (err: any) => {
-          toast.error(err?.response?.data?.message || 'Failed to complete job');
+          toast.error(err?.response?.data?.message || 'Could not complete the job. Try again.');
         },
         onSettled: () => {
           setUpdatingJobId(null);
@@ -227,45 +227,41 @@ export default function TechnicianPortal() {
   const currentTabJobs = activeTab === 'PENDING' ? pendingJobs : activeJobs;
 
   return (
-    <div className="space-y-4 sm:space-y-5 max-w-6xl mx-auto pb-16 px-1 sm:px-2">
-      {/* 1. Header with Driver Info & Refresh */}
-      <TechnicianHeader
-        user={user}
-        pendingCount={pendingJobs.length}
-        activeCount={activeJobs.length}
-        isRefreshing={isFetching}
-        onRefresh={() => refetch()}
-      />
+    <div className="mx-auto max-w-2xl">
+      <TechnicianHeader isRefreshing={isFetching} onRefresh={() => refetch()} />
 
-      {/* 2. Minimalist Tabs: Pending (default), Active */}
-      <TechnicianTabs
-        activeTab={activeTab}
-        onChangeTab={setActiveTab}
-        pendingCount={pendingJobs.length}
-        activeCount={activeJobs.length}
-      />
+      <div className="overflow-clip rounded-xl border border-slate-200 bg-white">
+        <TechnicianTabs
+          activeTab={activeTab}
+          onChangeTab={setActiveTab}
+          pendingCount={jobsResponse && pendingJobs.length}
+          activeCount={jobsResponse && activeJobs.length}
+        />
 
-      {/* 3. Tab Content */}
-      <div>
-        {currentTabJobs.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-slate-200/90 p-10 text-center">
-            <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
-              <Inbox className="w-6 h-6 text-slate-400" />
-            </div>
-            <h3 className="text-sm font-bold text-slate-900">
+        {isPending ? (
+          <p role="status" className="px-4 py-10 text-center text-sm text-slate-600">
+            Loading your jobs…
+          </p>
+        ) : isError && !jobsResponse ? (
+          <div role="alert" className="space-y-3 px-4 py-10 text-center text-sm text-slate-700">
+            <p>Your jobs could not be loaded. Check your connection.</p>
+            <Button size="lg" onClick={() => refetch()}>
+              Try again
+            </Button>
+          </div>
+        ) : currentTabJobs.length === 0 ? (
+          <div className="px-4 py-10 text-center text-sm">
+            <p className="font-semibold text-slate-900">
+              {activeTab === 'PENDING' ? 'No new jobs' : 'No jobs in progress'}
+            </p>
+            <p className="mt-1 text-slate-600">
               {activeTab === 'PENDING'
-                ? 'No pending dispatches'
-                : 'No active jobs in progress'}
-            </h3>
-            <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-              {activeTab === 'PENDING'
-                ? 'New roadside or scheduled assignments from dispatch will appear here.'
-                : 'Accept a pending assignment to start working on it.'}
+                ? 'Jobs that dispatch sends you appear here.'
+                : 'Accept a new job to start.'}
             </p>
           </div>
         ) : (
-          /* 100% Container Layout: Stack on Mobile (1 col), Responsive Grid on Desktop */
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4.5">
+          <div className="divide-y-8 divide-slate-100">
             {currentTabJobs.map((job) => (
               <TechnicianJobCard
                 key={job.id}
@@ -285,7 +281,6 @@ export default function TechnicianPortal() {
         )}
       </div>
 
-      {/* Live Tracking Map Popup Modal (Balanced for Mobile & Desktop) */}
       {mapModalJob && (
         <TechnicianLiveMapModal
           isOpen={true}
@@ -314,7 +309,6 @@ export default function TechnicianPortal() {
         />
       )}
 
-      {/* Decline Reason Modal */}
       {declineModalJob && (
         <TechnicianDeclineModal
           isOpen={true}
@@ -325,7 +319,6 @@ export default function TechnicianPortal() {
         />
       )}
 
-      {/* Payment Collection & Completion Modal */}
       {paymentModalJob && (
         <TechnicianPaymentModal
           isOpen={true}
@@ -337,7 +330,6 @@ export default function TechnicianPortal() {
         />
       )}
 
-      {/* Full Job Details Modal */}
       {detailModalJob && (
         <TechnicianJobDetailModal
           isOpen={true}

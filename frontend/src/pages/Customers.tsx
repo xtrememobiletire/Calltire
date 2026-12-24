@@ -9,6 +9,8 @@ import Pagination from '../components/common/Pagination';
 import EmptyState from '../components/ui/EmptyState';
 import { TableSkeleton } from '../components/common/Skeleton';
 import { useCustomers } from '../hooks/useCustomers';
+import Button from '../components/ui/Button';
+import Input from '../components/ui/Input';
 
 export default function Customers() {
   const [search, setSearch] = useState('');
@@ -39,19 +41,19 @@ export default function Customers() {
           <div className="flex items-center gap-2">
             <Link
               to="/customers/map"
-              className="btn-secondary text-xs flex items-center gap-1.5"
+              className="btn-secondary"
             >
               <Users size={14} className="text-emerald-600" />
               <span>Map View</span>
             </Link>
-            <button
+            <Button
               type="button"
               onClick={() => setIsAddOpen(true)}
-              className="btn-primary"
+              variant="primary"
             >
               <Plus size={14} />
               <span>Add Customer</span>
-            </button>
+            </Button>
           </div>
         }
       />
@@ -59,12 +61,12 @@ export default function Customers() {
       <div className="card-surface p-3 flex items-center">
         <div className="relative flex-1">
           <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input
+          <Input
             type="text"
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             placeholder="Search customers by name, phone, or email..."
-            className="input-base pl-8 py-1.5 text-xs"
+            className="pl-8"
           />
         </div>
       </div>
@@ -77,14 +79,14 @@ export default function Customers() {
           title="No customers found"
           description="Add a customer or wait for callers to be automatically indexed through intake."
           action={
-            <button
+            <Button
               type="button"
               onClick={() => setIsAddOpen(true)}
-              className="btn-primary"
+              variant="primary"
             >
               <Plus size={14} />
               <span>Add New Customer</span>
-            </button>
+            </Button>
           }
         />
       ) : (

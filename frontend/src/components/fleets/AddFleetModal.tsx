@@ -9,6 +9,7 @@ import { useCreateFleet } from '../../hooks/useFleets';
 import { toast } from 'sonner';
 import { validateAndNormalizePhone } from '../../utils/phone';
 import { useTenant } from '../../context/TenantContext';
+import Button from '../ui/Button';
 
 interface AddFleetModalProps {
   isOpen: boolean;
@@ -212,7 +213,7 @@ export default function AddFleetModal({ isOpen, onClose, onSuccess }: AddFleetMo
             <Truck size={13} />
             <span>2. Enrolled Vehicles</span>
             <span
-              className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
+              className={`px-1.5 py-0.2 rounded-full text-xs font-mono whitespace-nowrap ${
                 vehicles.length > 0 ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-700'
               }`}
             >
@@ -232,7 +233,7 @@ export default function AddFleetModal({ isOpen, onClose, onSuccess }: AddFleetMo
             <Users size={13} />
             <span>3. Fleet Drivers</span>
             <span
-              className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
+              className={`px-1.5 py-0.2 rounded-full text-xs font-mono whitespace-nowrap ${
                 drivers.length > 0 ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-700'
               }`}
             >
@@ -270,9 +271,9 @@ export default function AddFleetModal({ isOpen, onClose, onSuccess }: AddFleetMo
         </div>
 
         {/* Footer Actions */}
-        <div className="flex items-center justify-between pt-3 border-t border-slate-100">
-          <div className="text-[11px] text-slate-500 flex items-center gap-2">
-            <span className="font-mono font-bold text-slate-800 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
+          <div className="text-xs text-slate-500 flex flex-wrap items-center gap-2">
+            <span className="font-mono font-bold text-slate-800 bg-slate-100 whitespace-nowrap px-2 py-0.5 rounded border border-slate-200">
               {formData.customFleetCode || 'XMT-????'}
             </span>
             <span>•</span>
@@ -282,17 +283,17 @@ export default function AddFleetModal({ isOpen, onClose, onSuccess }: AddFleetMo
           </div>
 
           <div className="flex items-center gap-2">
-            <button type="button" onClick={onClose} className="btn-secondary px-3 py-1.5 text-xs">
+            <Button type="button" onClick={onClose} size="sm">
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
               disabled={createFleetMutation.isPending}
-              className="btn-primary px-4 py-1.5 text-xs flex items-center gap-1.5"
+              variant="primary"
             >
               <CheckCircle2 size={13} />
               <span>{createFleetMutation.isPending ? 'Registering...' : 'Save Fleet Account'}</span>
-            </button>
+            </Button>
           </div>
         </div>
       </form>

@@ -1,5 +1,9 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { User, Search, Plus, Check, X, Phone, Truck } from 'lucide-react';
+import React, { useState, useRef, useEffect, useId } from 'react';
+import { ArrowLeft, Check, ChevronDown, Plus, X } from 'lucide-react';
+import { cn } from '../../utils/cn';
+import { formatUnitLabel } from '../../utils/displayFormatters';
+import Button from '../ui/Button';
+import Input from '../ui/Input';
 
 export interface DriverOption {
   id?: string;
@@ -35,8 +39,8 @@ export const DriverCombobox: React.FC<DriverComboboxProps> = ({
   selectedDriverPhone = '',
   onSelect,
   onClear,
-  label = 'Assigned Driver',
-  placeholder = 'Search registered driver or enter custom...',
+  label = 'Driver',
+  placeholder = 'Choose a driver',
   disabled = false,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -45,8 +49,9 @@ export const DriverCombobox: React.FC<DriverComboboxProps> = ({
   const [customName, setCustomName] = useState('');
   const [customPhone, setCustomPhone] = useState('');
   const containerRef = useRef<HTMLDivElement>(null);
+  const labelId = useId();
+  const valueId = useId();
 
-  // Close dropdown on outside click
   useEffect(() => {
     const handleOutsideClick = (e: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
@@ -97,171 +102,153 @@ export const DriverCombobox: React.FC<DriverComboboxProps> = ({
   const hasSelection = Boolean(selectedDriverName.trim());
 
   return (
-    <div className="space-y-1.5" ref={containerRef}>
+    <div ref={containerRef}>
       {label && (
-        <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-          <User className="w-3.5 h-3.5 text-slate-600" />
-          <span>{label}</span>
-        </label>
+        <p id={labelId} className="mb-1.5 text-xs font-medium text-slate-700">
+          {label}
+        </p>
       )}
 
       <div className="relative">
-        {/* Selected Display / Search Input */}
-        <div
-          onClick={() => {
-            if (!disabled) setIsOpen(!isOpen);
-          }}
-          className={`flex items-center justify-between px-3 py-2 rounded-xl border transition cursor-pointer bg-white text-xs ${
-            isOpen ? 'border-red-500 ring-2 ring-red-500/10' : 'border-slate-200 hover:border-slate-300'
-          } ${disabled ? 'opacity-60 cursor-not-allowed bg-slate-50' : ''}`}
+        <button
+          type="button"
+          onClick={() => setIsOpen(!isOpen)}
+          disabled={disabled}
+          aria-expanded={isOpen}
+          aria-labelledby={label ? `${labelId} ${valueId}` : valueId}
+          className="flex min-h-11 w-full cursor-pointer items-center rounded-lg border border-slate-300 bg-white py-1.5 pl-3 pr-20 text-left text-base outline-none transition-colors focus-visible:border-slate-900 focus-visible:ring-1 focus-visible:ring-slate-900 aria-expanded:border-slate-900 disabled:cursor-not-allowed disabled:bg-slate-100 sm:min-h-9 sm:text-sm"
         >
-          <div className="flex items-center gap-2 min-w-0 flex-1">
-            <User className="w-4 h-4 text-slate-400 shrink-0" />
-            {hasSelection ? (
-              <div className="flex items-center gap-2 truncate">
-                <span className="font-bold text-slate-900">{selectedDriverName}</span>
-                {selectedDriverPhone && (
-                  <span className="text-slate-500 font-mono text-[11px] flex items-center gap-1">
-                    <Phone className="w-3 h-3" />
-                    {selectedDriverPhone}
-                  </span>
-                )}
-              </div>
-            ) : (
-              <span className="text-slate-400">{placeholder}</span>
-            )}
-          </div>
-
-          <div className="flex items-center gap-1.5 shrink-0 ml-2">
-            {hasSelection && onClear && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onClear();
-                }}
-                className="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
-                title="Clear driver"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-            <Search className="w-3.5 h-3.5 text-slate-400" />
-          </div>
+          <span id={valueId} className={cn('truncate', !hasSelection && 'text-slate-500')}>
+            {hasSelection ? [selectedDriverName, selectedDriverPhone].filter(Boolean).join(' · ') : placeholder}
+          </span>
+        </button>
+        <div className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center gap-1">
+          {hasSelection && onClear && !disabled && (
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={onClear}
+              aria-label="Clear driver"
+              title="Clear driver"
+              className="pointer-events-auto max-sm:size-10 sm:h-7 sm:min-h-7 sm:w-7"
+            >
+              <X className="size-4" />
+            </Button>
+          )}
+          <ChevronDown className="size-4 text-slate-500" />
         </div>
 
-        {/* Dropdown Menu */}
         {isOpen && !disabled && (
-          <div className="absolute z-50 left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden animate-in fade-in slide-in-from-top-1 duration-150">
-            {/* Search filter input */}
-            <div className="p-2 border-b border-slate-100 bg-slate-50 flex items-center gap-2">
-              <Search className="w-3.5 h-3.5 text-slate-400 shrink-0 ml-1" />
-              <input
-                type="text"
-                autoFocus
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Type to filter or add custom..."
-                className="w-full text-xs bg-transparent text-slate-800 placeholder-slate-400 focus:outline-none"
-              />
-            </div>
-
-            {/* Sticky "+ Add Custom Driver" button / form */}
-            <div className="p-2 border-b border-slate-100 bg-slate-50/50">
-              {!isCustomMode ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsCustomMode(true);
-                    setCustomName(query.trim());
-                  }}
-                  className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-bold text-red-700 bg-red-50 hover:bg-red-100/80 rounded-lg border border-red-200 transition cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  + Add Custom / Unregistered Driver
-                </button>
-              ) : (
-                <div className="space-y-2 p-2 bg-white rounded-lg border border-red-200 shadow-2xs">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold text-slate-700">Custom Driver Details</span>
-                    <button
-                      type="button"
-                      onClick={() => setIsCustomMode(false)}
-                      className="text-slate-400 hover:text-slate-600 p-0.5"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                  <input
-                    type="text"
-                    value={customName}
-                    onChange={(e) => setCustomName(e.target.value)}
-                    placeholder="Driver full name *"
-                    className="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-red-500"
-                  />
-                  <input
-                    type="tel"
-                    value={customPhone}
-                    onChange={(e) => setCustomPhone(e.target.value)}
-                    placeholder="Phone number (optional)"
-                    className="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-red-500"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleApplyCustom}
-                    disabled={!customName.trim()}
-                    className="w-full py-1.5 text-xs font-bold text-white bg-red-600 hover:bg-red-700 disabled:opacity-50 rounded-lg transition cursor-pointer"
+          <div className="absolute inset-x-0 z-30 mt-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg">
+            {isCustomMode ? (
+              <div className="space-y-2 p-3">
+                <div className="flex items-center gap-1">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setIsCustomMode(false)}
+                    aria-label="Back to the list"
+                    title="Back to the list"
+                    className="-ml-2 max-sm:size-10"
                   >
-                    Select This Driver
-                  </button>
+                    <ArrowLeft className="size-4" />
+                  </Button>
+                  <p className="text-[13px] font-medium text-slate-900">Person not listed</p>
                 </div>
-              )}
-            </div>
-
-            {/* Drivers list */}
-            <div className="max-h-56 overflow-y-auto divide-y divide-slate-100">
-              {filtered.length === 0 ? (
-                <div className="p-3 text-center text-xs text-slate-500">
-                  No registered drivers found matching &quot;{query}&quot;. Use the button above to add custom.
+                <Input
+                  type="text"
+                  aria-label="Full name"
+                  value={customName}
+                  onChange={(e) => setCustomName(e.target.value)}
+                  placeholder="Full name"
+                />
+                <Input
+                  type="tel"
+                  aria-label="Phone (optional)"
+                  value={customPhone}
+                  onChange={(e) => setCustomPhone(e.target.value)}
+                  placeholder="Phone (optional)"
+                />
+                <Button onClick={handleApplyCustom} disabled={!customName.trim()} className="w-full max-sm:min-h-11">
+                  Use this person
+                </Button>
+              </div>
+            ) : (
+              <>
+                <div className="border-b border-slate-200 p-2">
+                  <Input
+                    type="text"
+                    autoFocus
+                    aria-label="Search drivers"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Name, phone, unit or plate"
+                  />
                 </div>
-              ) : (
-                filtered.map((driver) => {
-                  const isSelected = selectedDriverName === driver.name;
-                  const unit = driver.unitNumber || driver.vehicle?.unitNumber;
-                  const plate = driver.licensePlate || driver.vehicle?.licensePlate;
+                <div className="max-h-56 divide-y divide-slate-100 overflow-y-auto overscroll-contain">
+                  {filtered.length === 0 ? (
+                    <p className="px-3 py-4 text-[13px] text-slate-600">
+                      {query.trim() ? `No drivers match “${query}”.` : 'No drivers on your account yet.'}
+                    </p>
+                  ) : (
+                    filtered.map((driver) => {
+                      const unit = driver.unitNumber || driver.vehicle?.unitNumber;
+                      const plate = driver.licensePlate || driver.vehicle?.licensePlate;
 
-                  return (
-                    <div
-                      key={driver.id || driver.name}
-                      onClick={() => handleSelectDriver(driver)}
-                      className={`flex items-center justify-between p-2.5 hover:bg-slate-50 transition cursor-pointer text-xs ${
-                        isSelected ? 'bg-red-50/60 font-semibold' : ''
-                      }`}
-                    >
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-bold text-slate-900">{driver.name}</span>
-                          {driver.phone && (
-                            <span className="text-[11px] font-mono text-slate-500">({driver.phone})</span>
-                          )}
-                        </div>
-                        {(unit || plate) && (
-                          <div className="flex items-center gap-2 mt-0.5 text-[11px] text-slate-500 font-mono">
-                            <Truck className="w-3 h-3 text-slate-400" />
-                            {unit && <span>Unit: {unit}</span>}
-                            {plate && <span>Plate: {plate}</span>}
-                          </div>
-                        )}
-                      </div>
-                      {isSelected && <Check className="w-4 h-4 text-red-600 shrink-0 ml-2" />}
-                    </div>
-                  );
-                })
-              )}
-            </div>
+                      return (
+                        <OptionRow
+                          key={driver.id || driver.name}
+                          isSelected={selectedDriverName === driver.name}
+                          onSelect={() => handleSelectDriver(driver)}
+                          title={driver.name}
+                          note={[driver.phone, unit && formatUnitLabel(unit), plate].filter(Boolean).join(' · ')}
+                        />
+                      );
+                    })
+                  )}
+                </div>
+                <div className="border-t border-slate-200 p-1.5">
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      setIsCustomMode(true);
+                      setCustomName(query.trim());
+                    }}
+                    className="w-full justify-start max-sm:min-h-11"
+                  >
+                    <Plus className="size-4" />
+                    Use someone who is not listed
+                  </Button>
+                </div>
+              </>
+            )}
           </div>
         )}
       </div>
     </div>
   );
 };
+
+interface OptionRowProps {
+  title: string;
+  note: string;
+  isSelected: boolean;
+  onSelect: () => void;
+}
+
+function OptionRow({ title, note, isSelected, onSelect }: OptionRowProps) {
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      aria-pressed={isSelected}
+      className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 px-3 py-2 text-left text-[13px] leading-5 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-slate-900"
+    >
+      <span className="min-w-0">
+        <span className="block truncate font-medium text-slate-900">{title}</span>
+        {note && <span className="block truncate text-xs leading-4.5 text-slate-500">{note}</span>}
+      </span>
+      {isSelected && <Check className="size-4 shrink-0 text-slate-900" />}
+    </button>
+  );
+}

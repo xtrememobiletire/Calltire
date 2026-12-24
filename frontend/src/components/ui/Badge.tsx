@@ -20,7 +20,7 @@ interface BadgeProps {
 export default function Badge({ children, variant = 'slate', className = '' }: BadgeProps) {
   const badgeStyle = styles[variant] || styles.slate;
   return (
-    <span className={`inline-flex items-center border text-[11px] px-2.5 py-0.5 rounded-full font-semibold ${badgeStyle} ${className}`}>
+    <span className={`inline-flex items-center border text-xs px-2.5 py-0.5 rounded-full font-semibold whitespace-nowrap ${badgeStyle} ${className}`}>
       {children}
     </span>
   );

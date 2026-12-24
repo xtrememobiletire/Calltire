@@ -3,7 +3,7 @@ import { useMapbox, DARK_MAP_STYLE, DEFAULT_MAP_STYLE } from '../../hooks/useMap
 import { addMapMarker } from './MapMarker';
 import { createCustomerPopupHtml } from './MapPopup';
 import type { MapCustomer } from '../../services/mapService';
-import { Maximize2, Moon, Sun } from 'lucide-react';
+import MapFrame from './MapFrame';
 
 interface CustomerMapProps {
   customers: MapCustomer[];
@@ -46,7 +46,7 @@ export const CustomerMap: React.FC<CustomerMapProps> = ({
         popupHtml,
         {
           type: 'customer',
-          color: isSelected ? '#047857' : '#10b981',
+          color: isSelected ? '#0f172a' : '#059669',
         },
         () => onSelectCustomer?.(cust)
       );
@@ -84,38 +84,16 @@ export const CustomerMap: React.FC<CustomerMapProps> = ({
     if (coords.length > 0) fitBounds(coords, 50);
   };
 
-  if (error) {
-    return (
-      <div className="flex items-center justify-center bg-slate-100 rounded-xl p-8 text-slate-500 border border-slate-200">
-        <p className="text-sm font-semibold">{error}</p>
-      </div>
-    );
-  }
-
   return (
-    <div className={`relative rounded-2xl overflow-hidden border border-slate-200 shadow-sm ${className}`}>
-      <div className="absolute top-3 left-3 z-10 flex items-center gap-2">
-        <button
-          type="button"
-          onClick={handleFitAll}
-          title="Fit all customers"
-          className="bg-white/95 hover:bg-white text-slate-700 px-3 py-1.5 rounded-lg text-xs font-semibold shadow-xs border border-slate-200 flex items-center gap-1.5 transition cursor-pointer backdrop-blur-xs"
-        >
-          <Maximize2 className="w-3.5 h-3.5" />
-          <span>Fit All</span>
-        </button>
-        <button
-          type="button"
-          onClick={toggleTheme}
-          title="Toggle Dark/Light Map"
-          className="bg-white/95 hover:bg-white text-slate-700 p-1.5 rounded-lg text-xs shadow-xs border border-slate-200 flex items-center transition cursor-pointer backdrop-blur-xs"
-        >
-          {isDarkMode ? <Sun className="w-3.5 h-3.5 text-amber-500" /> : <Moon className="w-3.5 h-3.5 text-slate-600" />}
-        </button>
-      </div>
-
-      <div ref={containerRef} style={{ width: '100%', height }} />
-    </div>
+    <MapFrame
+      containerRef={containerRef}
+      error={error}
+      isDark={isDarkMode}
+      onToggleDark={toggleTheme}
+      onShowAll={handleFitAll}
+      className={className}
+      height={height}
+    />
   );
 };
 

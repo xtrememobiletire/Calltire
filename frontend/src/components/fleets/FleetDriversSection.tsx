@@ -2,6 +2,9 @@ import { useState } from 'react';
 import { Users, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatAsYouType, validateAndNormalizePhone } from '../../utils/phone';
+import Button from '../ui/Button';
+import Input from '../ui/Input';
+import { Table, Td, Th } from '../ui/Table';
 
 export interface FleetDriverItem {
   fullName: string;
@@ -57,7 +60,7 @@ export default function FleetDriversSection({
     <div className="space-y-4 text-xs">
       {/* Add New Driver Form */}
       <form onSubmit={handleAdd} className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-3">
-        <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 font-mono flex items-center justify-between">
+        <div className="text-xs font-bold uppercase tracking-wider text-slate-500 font-mono flex items-center justify-between">
           <span>Enroll Fleet Driver / Operator</span>
           <span className="text-slate-400 font-normal">Optional now, addable anytime</span>
         </div>
@@ -65,19 +68,18 @@ export default function FleetDriversSection({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <div>
             <label className="block font-semibold text-slate-700 mb-1">Driver Full Name *</label>
-            <input
+            <Input
               type="text"
               required
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="e.g. Alex Henderson"
-              className="input-base"
             />
           </div>
           <div>
             <label className="block font-semibold text-slate-700 mb-1 flex items-center justify-between">
               <span>Driver Mobile Phone *</span>
-              <span className="text-[10px] font-mono text-slate-400">Dial: {normCountry === 'UK' ? '+44 (UK)' : '+1 (' + normCountry + ')'}</span>
+              <span className="text-xs font-mono text-slate-400">Dial: {normCountry === 'UK' ? '+44 (UK)' : '+1 (' + normCountry + ')'}</span>
             </label>
             <div className={`relative flex rounded-xl border transition-all overflow-hidden bg-white ${
               phone && phoneValidation && !phoneValidation.isValid
@@ -97,41 +99,41 @@ export default function FleetDriversSection({
               />
             </div>
             {phone && phoneValidation && !phoneValidation.isValid && (
-              <p className="text-[10px] text-red-600 mt-0.5 font-medium">{phoneValidation.error}</p>
+              <p className="text-xs text-red-600 mt-0.5 font-medium">{phoneValidation.error}</p>
             )}
             {phone && phoneValidation && phoneValidation.isValid && (
-              <p className="text-[10px] text-emerald-600 mt-0.5 font-mono font-semibold">✓ {phoneValidation.normalized}</p>
+              <p className="text-xs text-emerald-600 mt-0.5 font-mono font-semibold">✓ {phoneValidation.normalized}</p>
             )}
           </div>
           <div>
             <label className="block font-semibold text-slate-700 mb-1">Assigned Vehicle Plate</label>
-            <input
+            <Input
               type="text"
               value={licensePlate}
               onChange={(e) => setLicensePlate(e.target.value)}
               placeholder="e.g. AB12345"
-              className="input-base font-mono uppercase"
+              className="uppercase"
             />
           </div>
         </div>
 
         <div className="flex justify-end pt-1">
-          <button
+          <Button
             type="submit"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition cursor-pointer"
+            size="sm"
           >
             <Plus size={13} />
             <span>Add Driver to Roster</span>
-          </button>
+          </Button>
         </div>
       </form>
 
       {/* Added Drivers Table */}
       <div className="space-y-2">
-        <div className="text-[11px] font-bold text-slate-700 flex items-center justify-between">
+        <div className="text-xs font-bold text-slate-700 flex items-center justify-between">
           <span>Enrolled Drivers ({drivers.length})</span>
           {drivers.length > 0 && (
-            <span className="text-[10px] text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+            <span className="text-xs text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 whitespace-nowrap">
               Ready to enroll
             </span>
           )}
@@ -141,31 +143,30 @@ export default function FleetDriversSection({
           <div className="p-4 rounded-xl border border-dashed border-slate-200 text-center text-slate-400">
             <Users size={24} className="mx-auto mb-1 text-slate-300" />
             <p className="font-medium text-xs">No drivers added yet</p>
-            <p className="text-[11px]">You can enroll drivers now or manage them later in the fleet portal.</p>
+            <p className="text-xs">You can enroll drivers now or manage them later in the fleet portal.</p>
           </div>
         ) : (
-          <div className="border border-slate-200 rounded-xl overflow-hidden bg-white">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-mono text-[10px] uppercase">
+          <Table framed>
+              <thead>
                 <tr>
-                  <th className="py-2 px-3">Driver Name</th>
-                  <th className="py-2 px-3">Phone (E.164 Normalized)</th>
-                  <th className="py-2 px-3">Assigned Plate</th>
-                  <th className="py-2 px-3 text-right">Action</th>
+                  <Th>Driver Name</Th>
+                  <Th>Phone (E.164 Normalized)</Th>
+                  <Th>Assigned Plate</Th>
+                  <Th className="text-right">Action</Th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {drivers.map((d, idx) => (
                   <tr key={`${d.phone}-${idx}`} className="hover:bg-slate-50/60">
-                    <td className="py-2 px-3 font-semibold text-slate-900">{d.fullName}</td>
-                    <td className="py-2 px-3 font-mono font-bold text-slate-800">
+                    <Td className="font-semibold text-slate-900">{d.fullName}</Td>
+                    <Td className="font-bold text-slate-800">
                       <span>{formatAsYouType(d.phone, normCountry)}</span>
-                      <span className="ml-2 text-[10px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 font-normal">
+                      <span className="ml-2 text-xs text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 font-normal whitespace-nowrap">
                         {d.phone}
                       </span>
-                    </td>
-                    <td className="py-2 px-3 font-mono font-bold text-slate-800">{d.licensePlate || '—'}</td>
-                    <td className="py-2 px-3 text-right">
+                    </Td>
+                    <Td className="font-bold text-slate-800">{d.licensePlate || '—'}</Td>
+                    <Td className="text-right">
                       <button
                         type="button"
                         onClick={() => onRemoveDriver(idx)}
@@ -174,12 +175,11 @@ export default function FleetDriversSection({
                       >
                         <Trash2 size={13} />
                       </button>
-                    </td>
+                    </Td>
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+            </Table>
         )}
       </div>
     </div>

@@ -1,11 +1,15 @@
-import { formatVehicleName, formatPlateBadge } from '../../utils/displayFormatters';
-import { TrendingUp, TrendingDown, Edit3, PlusCircle, CheckCircle2, Clock, Check, ShieldAlert } from 'lucide-react';
-import { formatCurrency, centsToDollars } from '../../utils/currency';
-import { formatDate } from '../../utils/date';
-import type { JobReconciliationRecord } from '../../services/accountingService';
+import { toast } from 'sonner';
+import Button from '../ui/Button';
+import StatusDot from '../ui/StatusDot';
+import { ListMessage, ListSkeleton } from '../invoices/ListState';
+import { formatCents, recordSymbol } from '../invoices/invoiceDisplay';
+import { openRow } from '../jobs/jobDisplay';
 import { useAuth } from '../../context/AuthContext';
 import { useVerifyJobPayment } from '../../hooks/useAccounting';
-import { toast } from 'sonner';
+import type { JobReconciliationRecord } from '../../services/accountingService';
+import { cn } from '../../utils/cn';
+import { formatDate } from '../../utils/date';
+import { formatPlateBadge, formatVehicleName } from '../../utils/displayFormatters';
 
 interface ReconciliationTableProps {
   records: JobReconciliationRecord[];
@@ -13,6 +17,34 @@ interface ReconciliationTableProps {
   isLoading?: boolean;
 }
 
+const HEAD = 'px-3 py-2.5 text-xs font-medium text-slate-500 first:pl-5 last:pr-5';
+const CELL = 'px-3 py-3.5 first:pl-5 last:pr-5';
+const NOTE = 'text-xs leading-4.5 text-slate-500';
+const OPEN =
+  'cursor-pointer rounded-sm text-left font-semibold tabular-nums text-slate-900 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900';
+
+const isPaid = (job: JobReconciliationRecord) => job.paymentStatus === 'VERIFIED_PAID' || job.paymentStatus === 'PAID';
+
+function vehicleText({ vehicle }: JobReconciliationRecord): string {
+  if (!vehicle) return 'No vehicle recorded';
+  const name = formatVehicleName(`${vehicle.make || ''} ${vehicle.model || ''}`);
+  const plate = formatPlateBadge(vehicle.licensePlate, `${vehicle.make} ${vehicle.model}`).text;
+  return [[vehicle.year, name].filter(Boolean).join(' '), plate].join(' · ');
+}
+
+function costParts(job: JobReconciliationRecord): string {
+  if (job.costCents <= 0) return '';
+  const symbol = recordSymbol(job);
+  return [
+    `Tires ${formatCents(job.materialCostCents, symbol)}`,
+    `driver ${formatCents(job.repairerFeeCents, symbol)}`,
+    job.otherExpenseCents > 0 && `other ${formatCents(job.otherExpenseCents, symbol)}`,
+  ]
+    .filter(Boolean)
+    .join(', ');
+}
+
+/** Completed jobs with revenue, costs and payment check. A row opens the cost form. */
 export default function ReconciliationTable({
   records,
   onSelectJob,
@@ -24,209 +56,150 @@ export default function ReconciliationTable({
 
   const handleVerify = async (jobId: string) => {
     if (!isSeniorAccountant) {
-      toast.error('Senior Accountant approval required to verify cash payouts.');
+      toast.error('Only a senior accountant or manager can verify payments.');
       return;
     }
     try {
       await verifyJobPaymentMutation.mutateAsync(jobId);
-      toast.success('Cash payment verified by Senior Accountant');
+      toast.success('Payment verified');
     } catch (err: any) {
-      toast.error(err.response?.data?.error || 'Failed to verify payment');
+      toast.error(err.response?.data?.error || 'Could not verify the payment. Try again.');
     }
   };
-  if (isLoading) {
-    return (
-      <div className="table-container p-8 text-center bg-white rounded-xl border border-slate-200">
-        <div className="inline-flex items-center gap-2 text-slate-500 font-medium text-xs">
-          <div className="w-4 h-4 border-2 border-slate-900 border-t-transparent rounded-full animate-spin" />
-          <span>Loading financial ledger...</span>
-        </div>
-      </div>
-    );
-  }
+
+  if (isLoading) return <ListSkeleton label="Loading jobs" />;
 
   if (!records || records.length === 0) {
-    return (
-      <div className="table-container p-8 text-center bg-white rounded-xl border border-slate-200">
-        <p className="text-sm font-semibold text-slate-700">No completed jobs found for this period</p>
-        <p className="text-xs text-slate-400 mt-1">
-          Adjust the date or region filter to view historical completed jobs.
-        </p>
-      </div>
-    );
+    return <ListMessage title="No completed jobs found" text="Try another period, region or search." />;
   }
 
+  const payment = (job: JobReconciliationRecord) => (
+    <>
+      <StatusDot status={job.paymentStatus} />
+      {!isPaid(job) &&
+        (isSeniorAccountant ? (
+          <Button
+            size="sm"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleVerify(job.id);
+            }}
+            disabled={verifyJobPaymentMutation.isPending}
+            className="mt-1.5 flex w-fit max-sm:min-h-11"
+          >
+            {verifyJobPaymentMutation.isPending && verifyJobPaymentMutation.variables === job.id ? 'Verifying' : 'Verify payment'}
+          </Button>
+        ) : (
+          <p className={NOTE}>A senior accountant verifies this</p>
+        ))}
+    </>
+  );
+
+  // No handler of its own: the click reaches the row, which opens the same form.
+  const addCosts = (
+    <Button size="sm" className="mt-1.5 max-sm:min-h-11">
+      Add costs
+    </Button>
+  );
+
   return (
-    <div className="table-container bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
-      <table className="w-full text-left border-collapse">
+    <div className="@container">
+      <ul className="divide-y divide-slate-100 @min-[60rem]:hidden">
+        {records.map((r) => {
+          const symbol = recordSymbol(r);
+          return (
+            <li
+              key={r.id}
+              onClick={openRow(() => onSelectJob?.(r))}
+              className="cursor-pointer space-y-2.5 px-4 py-4 text-[13px] leading-5 text-slate-600 transition-colors hover:bg-slate-50"
+            >
+              <div>
+                <div className="flex items-baseline justify-between gap-3">
+                  <button type="button" className={OPEN}>
+                    {r.jobNumber}
+                  </button>
+                  <span className={cn(NOTE, 'shrink-0')}>{formatDate(r.date)}</span>
+                </div>
+                <p className="mt-1 break-words text-[15px] font-semibold leading-5 text-slate-900">{r.customerName}</p>
+                <p className={NOTE}>{vehicleText(r)}</p>
+              </div>
+              <dl className="space-y-1.5">
+                <div className="flex justify-between gap-4">
+                  <dt>Revenue</dt>
+                  <dd className="font-medium tabular-nums text-slate-900">{formatCents(r.revenueCents, symbol)}</dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt>
+                    Direct costs
+                    <span className={cn(NOTE, 'block')}>{costParts(r)}</span>
+                  </dt>
+                  <dd className="shrink-0 font-medium tabular-nums text-slate-900">{formatCents(r.costCents, symbol)}</dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt>
+                    Profit
+                    <span className={cn(NOTE, 'block')}>{r.marginPercent.toFixed(1)}% margin</span>
+                  </dt>
+                  <dd className={cn('font-semibold tabular-nums', r.profitCents < 0 ? 'text-red-700' : 'text-slate-900')}>
+                    {formatCents(r.profitCents, symbol)}
+                  </dd>
+                </div>
+              </dl>
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>{payment(r)}</div>
+                {r.costCents <= 0 && addCosts}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+
+      <table className="hidden w-full table-fixed border-collapse text-left text-[13px] leading-5 text-slate-600 @min-[60rem]:table">
         <thead>
-          <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
-            <th className="table-th">Job # / Region</th>
-            <th className="table-th">Customer / Vehicle</th>
-            <th className="table-th text-right">Job Revenue</th>
-            <th className="table-th text-right">Direct Costs (COGS)</th>
-            <th className="table-th text-right">Net Profit</th>
-            <th className="table-th text-right">Gross Margin %</th>
-            <th className="table-th text-center sticky right-0 bg-slate-50/95 backdrop-blur-xs shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.06)] z-10">Action</th>
+          <tr className="border-b border-slate-200">
+            <th className={cn(HEAD, 'w-48')}>Job</th>
+            <th className={HEAD}>Customer and vehicle</th>
+            <th className={cn(HEAD, 'w-46')}>Payment</th>
+            <th className={cn(HEAD, 'w-32 text-right')}>Revenue</th>
+            <th className={cn(HEAD, 'w-42 text-right')}>Direct costs</th>
+            <th className={cn(HEAD, 'w-34 text-right')}>Profit</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
           {records.map((r) => {
-            const isProfitable = r.profitCents >= 0;
-            const hasRecordedExpenses = r.costCents > 0;
-            const itemSymbol = r.currencySymbol || (r.countryCode === 'UK' ? '£' : r.countryCode === 'CA' ? 'CA$' : '$');
-            const flag = r.countryCode === 'UK' ? '🇬🇧' : r.countryCode === 'US' ? '🇺🇸' : '🇨🇦';
-
+            const symbol = recordSymbol(r);
             return (
               <tr
                 key={r.id}
-                onClick={() => onSelectJob?.(r)}
-                className="hover:bg-slate-50/80 transition-colors cursor-pointer group"
+                onClick={openRow(() => onSelectJob?.(r))}
+                className="cursor-pointer align-top transition-colors hover:bg-slate-50"
               >
-                <td className="table-td font-mono">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-sm" title={r.countryCode}>{flag}</span>
-                    <span className="font-bold text-slate-900 text-xs group-hover:text-emerald-600 transition">
-                      {r.jobNumber}
-                    </span>
-                    <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 border border-slate-200">
-                      {r.countryCode || 'CA'}
-                    </span>
-                  </div>
-                  <div className="text-[10px] text-slate-400 mt-1">{formatDate(r.date)}</div>
-                </td>
-
-                <td className="table-td">
-                  <div className="text-xs font-bold text-slate-900 leading-tight truncate max-w-[180px]">
-                    {r.customerName}
-                  </div>
-                  {r.vehicle ? (
-                    <div className="text-[10px] text-slate-500 mt-0.5 truncate max-w-[180px]">
-                      {r.vehicle.year ? `${r.vehicle.year} ` : ''}{formatVehicleName(`${r.vehicle.make || ''} ${r.vehicle.model || ''}`)} •{' '}
-                      <span className="font-mono font-semibold text-slate-600">
-                        {formatPlateBadge(r.vehicle.licensePlate, `${r.vehicle.make} ${r.vehicle.model}`).text}
-                      </span>
-                    </div>
-                  ) : (
-                    <div className="text-[10px] text-slate-400 mt-0.5">Mobile roadside service</div>
-                  )}
-                  <div className="mt-1.5 flex items-center gap-1.5 flex-wrap">
-                    <span
-                      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold border ${
-                        r.paymentStatus === 'VERIFIED_PAID' || r.paymentStatus === 'PAID'
-                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                          : 'bg-amber-50 text-amber-700 border-amber-200'
-                      }`}
-                    >
-                      {r.paymentStatus === 'VERIFIED_PAID' || r.paymentStatus === 'PAID' ? (
-                        <>
-                          <CheckCircle2 size={10} />
-                          <span>Payment Cleared</span>
-                        </>
-                      ) : (
-                        <>
-                          <Clock size={10} />
-                          <span>Pending Verification</span>
-                        </>
-                      )}
-                    </span>
-
-                    {/* 1-Click Verification for Senior Accountant / Barrier for Junior */}
-                    {r.paymentStatus !== 'VERIFIED_PAID' && r.paymentStatus !== 'PAID' && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleVerify(r.id);
-                        }}
-                        disabled={verifyJobPaymentMutation.isPending}
-                        title={
-                          isSeniorAccountant
-                            ? 'Senior Accountant: Click to verify cash payment'
-                            : 'Senior Accountant credentials required to verify cash payment'
-                        }
-                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold transition cursor-pointer ${
-                          isSeniorAccountant
-                            ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs'
-                            : 'bg-slate-100 hover:bg-slate-200 text-slate-500 border border-slate-200 cursor-not-allowed'
-                        }`}
-                      >
-                        {verifyJobPaymentMutation.isPending ? (
-                          <div className="w-2.5 h-2.5 border border-current border-t-transparent rounded-full animate-spin" />
-                        ) : isSeniorAccountant ? (
-                          <>
-                            <Check size={10} />
-                            <span>Verify Cash</span>
-                          </>
-                        ) : (
-                          <>
-                            <ShieldAlert size={10} />
-                            <span>Awaiting Senior</span>
-                          </>
-                        )}
-                      </button>
-                    )}
-                  </div>
-                </td>
-
-                <td className="table-td text-right font-mono font-bold text-slate-900 text-xs sm:text-sm">
-                  {formatCurrency(centsToDollars(r.revenueCents), itemSymbol)}
-                </td>
-
-                <td className="table-td text-right font-mono text-xs">
-                  <div className="font-bold text-slate-800">
-                    {formatCurrency(centsToDollars(r.costCents), itemSymbol)}
-                  </div>
-                  <div className="text-[10px] text-slate-400 mt-0.5">
-                    TC: {formatCurrency(centsToDollars(r.materialCostCents), itemSymbol)} • DC:{' '}
-                    {formatCurrency(centsToDollars(r.repairerFeeCents), itemSymbol)}
-                  </div>
-                </td>
-
-                <td
-                  className={`table-td text-right font-mono font-bold text-xs sm:text-sm ${
-                    isProfitable ? 'text-emerald-600' : 'text-rose-600'
-                  }`}
-                >
-                  <div>{formatCurrency(centsToDollars(r.profitCents), itemSymbol)}</div>
-                </td>
-
-                <td className="table-td text-right">
-                  <span
-                    className={`inline-flex items-center gap-1 font-mono font-bold text-xs px-2 py-0.5 rounded-full ${
-                      isProfitable ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
-                    }`}
-                  >
-                    {isProfitable ? <TrendingUp size={11} /> : <TrendingDown size={11} />}
-                    <span>{r.marginPercent.toFixed(1)}%</span>
-                  </span>
-                </td>
-
-                <td className="table-td text-center sticky right-0 bg-white/95 group-hover:bg-slate-50/95 backdrop-blur-xs shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.06)] z-10">
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onSelectJob?.(r);
-                    }}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                      hasRecordedExpenses
-                        ? 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300'
-                        : 'border border-emerald-600 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 shadow-2xs'
-                    }`}
-                  >
-                    {hasRecordedExpenses ? (
-                      <>
-                        <Edit3 size={11} />
-                        <span>Edit COGS</span>
-                      </>
-                    ) : (
-                      <>
-                        <PlusCircle size={11} />
-                        <span>State COGS</span>
-                      </>
-                    )}
+                <td className={CELL}>
+                  {/* The click reaches the row. The button is here so the keyboard can open the job too. */}
+                  <button type="button" className={OPEN}>
+                    {r.jobNumber}
                   </button>
+                  <p className={NOTE}>{formatDate(r.date)}</p>
+                </td>
+                <td className={CELL}>
+                  <p className="line-clamp-2 break-words font-medium text-slate-900" title={r.customerName}>
+                    {r.customerName}
+                  </p>
+                  <p className={cn(NOTE, 'break-words')}>{vehicleText(r)}</p>
+                </td>
+                <td className={CELL}>{payment(r)}</td>
+                <td className={cn(CELL, 'text-right font-medium tabular-nums text-slate-900')}>
+                  {formatCents(r.revenueCents, symbol)}
+                </td>
+                <td className={cn(CELL, 'text-right tabular-nums')}>
+                  <p className="font-medium text-slate-900">{formatCents(r.costCents, symbol)}</p>
+                  {r.costCents > 0 ? <p className={NOTE}>{costParts(r)}</p> : addCosts}
+                </td>
+                <td className={cn(CELL, 'text-right tabular-nums')}>
+                  <p className={cn('font-semibold', r.profitCents < 0 ? 'text-red-700' : 'text-slate-900')}>
+                    {formatCents(r.profitCents, symbol)}
+                  </p>
+                  <p className={NOTE}>{r.marginPercent.toFixed(1)}% margin</p>
                 </td>
               </tr>
             );

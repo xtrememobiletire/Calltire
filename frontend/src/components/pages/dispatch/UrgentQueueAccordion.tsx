@@ -3,6 +3,7 @@ import { AlertTriangle, ChevronDown, ChevronUp, MapPin, UserCheck, MessageSquare
 import { formatCurrency, centsToDollars } from '../../../utils/currency';
 import { formatJobWindowDual, resolveJobTimezone, formatTimeInTz } from '../../../utils/date';
 import { useTenant } from '../../../context/TenantContext';
+import Button from '../../ui/Button';
 
 interface UrgentQueueAccordionProps {
   urgentJobs: any[];
@@ -34,11 +35,11 @@ export default function UrgentQueueAccordion({
           <div>
             <div className="flex items-center gap-2">
               <h3 className="text-sm font-bold text-slate-900">Urgent Roadside Queue</h3>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-600 text-white animate-pulse">
+              <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-red-600 text-white animate-pulse whitespace-nowrap">
                 {urgentJobs.length} Urgent
               </span>
             </div>
-            <p className="text-[11px] text-slate-500">Immediate roadside breakdowns awaiting urgent technician arrival</p>
+            <p className="text-xs text-slate-500">Immediate roadside breakdowns awaiting urgent technician arrival</p>
           </div>
         </div>
       </div>
@@ -64,7 +65,7 @@ export default function UrgentQueueAccordion({
                     <span className="text-xs font-bold text-slate-800">
                       {job.customer?.fullName || job.customer?.name || job.recipientName || 'Stranded Motorist'}
                     </span>
-                    <span className="text-[11px] text-slate-400 ml-2 truncate">
+                    <span className="text-xs text-slate-400 ml-2 truncate">
                       {job.vehicle ? `${job.vehicle.year || ''} ${job.vehicle.make} ${job.vehicle.model}` : 'Vehicle'}
                     </span>
                   </div>
@@ -75,11 +76,11 @@ export default function UrgentQueueAccordion({
                     {formatCurrency(centsToDollars(job.totalAmount ?? job.totalCents ?? 0), currencySymbol)}
                   </span>
                   {job.driver ? (
-                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700">
+                    <span className="px-2 py-0.5 rounded text-xs font-bold bg-blue-50 text-blue-700 whitespace-nowrap">
                       {job.driver.fullName}
                     </span>
                   ) : (
-                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                    <span className="px-2 py-0.5 rounded text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">
                       Unassigned
                     </span>
                   )}
@@ -95,16 +96,16 @@ export default function UrgentQueueAccordion({
                       <span>{job.locationAddress || job.serviceAddress || 'Roadside breakdown'}</span>
                     </div>
                     {job.problemNotes && (
-                      <p className="text-[11px] text-slate-600 bg-white p-2 rounded-lg border border-slate-200">
+                      <p className="text-xs text-slate-600 bg-white p-2 rounded-lg border border-slate-200">
                         <strong className="text-red-700">Problem: </strong>{job.problemNotes}
                       </p>
                     )}
                     <div className="flex items-center gap-2 pt-1">
-                      <span className="badge-brand text-[10px]">
+                      <span className="badge-brand text-xs">
                         Tire: {job.vehicle?.tireSize || '225/65R17'}
                       </span>
                       {job.vehicle?.licensePlate && (
-                        <span className="px-2 py-0.5 rounded bg-slate-200 text-slate-700 font-mono text-[10px]">
+                        <span className="px-2 py-0.5 rounded bg-slate-200 text-slate-700 font-mono text-xs whitespace-nowrap">
                           Plate: {job.vehicle.licensePlate}
                         </span>
                       )}
@@ -112,7 +113,7 @@ export default function UrgentQueueAccordion({
                   </div>
 
                   <div className="flex flex-col justify-between gap-2 border-t sm:border-t-0 sm:border-l border-slate-200 pt-2 sm:pt-0 sm:pl-3">
-                    <div className="text-[11px] text-slate-500 space-y-0.5">
+                    <div className="text-xs text-slate-500 space-y-0.5">
                       <div>Status: <strong className="text-slate-800">{job.status}</strong></div>
                       <div>Contact: <strong className="text-slate-800">{job.recipientPhone || job.customer?.phone || 'N/A'}</strong></div>
                       {(() => {
@@ -129,7 +130,7 @@ export default function UrgentQueueAccordion({
                                   <Clock size={11} className="shrink-0 text-blue-600" />
                                   <span>{windowInfo.customerWindow}</span>
                                 </div>
-                                <div className="text-[10px] text-slate-500 font-mono flex items-center gap-1 pl-3.5 flex-wrap">
+                                <div className="text-xs text-slate-500 font-mono flex items-center gap-1 pl-3.5 flex-wrap">
                                   <span className="bg-slate-100 text-slate-600 px-1 py-0.2 rounded font-medium">{windowInfo.pktWindow}</span>
                                   {windowInfo.statusBadge && (
                                     <span className={`px-1 py-0.2 rounded font-bold ${windowInfo.isOverdue ? 'bg-red-50 text-red-700' : 'bg-blue-50 text-blue-700'}`}>
@@ -157,32 +158,32 @@ export default function UrgentQueueAccordion({
                     </div>
 
                     <div className="flex gap-2">
-                      <button
+                      <Button
                         type="button"
                         onClick={() => onAssignDriver(job)}
-                        className="btn-primary py-1.5 px-2.5 text-xs flex-1 justify-center"
+                        variant="primary" size="sm" className="flex-1"
                       >
                         <UserCheck size={13} />
                         <span>{job.driver ? 'Reassign' : 'Assign Driver'}</span>
-                      </button>
+                      </Button>
                       {job.driver && onChatDriver && (
-                        <button
+                        <Button
                           type="button"
                           onClick={() => onChatDriver(job)}
-                          className="btn-secondary py-1.5 px-2.5 text-xs text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                          size="sm"
                           title="Chat with assigned driver"
                         >
                           <MessageSquare size={13} />
                           <span>Chat</span>
-                        </button>
+                        </Button>
                       )}
-                      <button
+                      <Button
                         type="button"
                         onClick={() => onViewJob(job)}
-                        className="btn-secondary py-1.5 px-2.5 text-xs"
+                        size="sm"
                       >
                         Details
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 </div>

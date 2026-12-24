@@ -1,32 +1,26 @@
-import { useState, useMemo, useRef, useEffect } from 'react';
-import { 
-  History as HistoryIcon, 
-  RefreshCw, 
-  CheckCircle2, 
-  Clock, 
-  MapPin, 
-  Car, 
-  Phone, 
-  Calendar,
-  ChevronDown,
-  Check
-} from 'lucide-react';
+import { useState, useMemo } from 'react';
+import { RefreshCw } from 'lucide-react';
 import PageHeader from '../components/ui/PageHeader';
 import { useJobs } from '../hooks/useJobs';
 import { useAuth } from '../context/AuthContext';
 import { useTenant } from '../context/TenantContext';
 import { formatCurrency, centsToDollars } from '../utils/currency';
 import { formatDate } from '../utils/date';
-import EmptyState from '../components/ui/EmptyState';
+import Button from '../components/ui/Button';
+import Select from '../components/ui/Select';
+import StatusDot from '../components/ui/StatusDot';
+import Tabs from '../components/ui/Tabs';
+import { jobWork } from '../components/jobs/jobDisplay';
+import { PAYMENT_METHODS, jobSymbol } from '../components/technician/technicianJob';
 
 export type TimeframeFilter = 'THIS_MONTH' | 'THIS_YEAR' | 'LAST_7_DAYS' | 'TODAY' | 'LIFETIME';
 
 const timeframeLabels: Record<TimeframeFilter, string> = {
-  THIS_MONTH: 'This Month',
-  THIS_YEAR: 'This Year',
-  LAST_7_DAYS: 'Last 7 Days',
+  THIS_MONTH: 'This month',
+  THIS_YEAR: 'This year',
+  LAST_7_DAYS: 'Last 7 days',
   TODAY: 'Today',
-  LIFETIME: 'Lifetime',
+  LIFETIME: 'All time',
 };
 
 const isWithinTimeframe = (dateStr: string | null | undefined, tf: TimeframeFilter) => {
@@ -62,21 +56,8 @@ export default function History() {
 
   const [timeframe, setTimeframe] = useState<TimeframeFilter>('THIS_MONTH');
   const [filterTab, setFilterTab] = useState<'ALL' | 'PENDING_AUDIT' | 'AUDITED' | 'CANCELLED'>('ALL');
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
 
-  // Close dropdown on click outside
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setIsDropdownOpen(false);
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  const { data: jobsResponse, isLoading, refetch } = useJobs({
+  const { data: jobsResponse, isLoading, isError, isFetching, refetch } = useJobs({
     limit: 100,
     driverId: isDriver ? user?.id : undefined,
   });
@@ -129,243 +110,146 @@ export default function History() {
     return timeframeJobs;
   }, [filterTab, timeframeJobs, pendingAuditJobs, auditedJobs, cancelledJobs]);
 
+  const figures = [
+    { label: 'Confirmed pay', value: formatCurrency(centsToDollars(auditedEarnedCents), currencySymbol) },
+    { label: 'Completed jobs', value: String(completedJobs.length) },
+    { label: 'Waiting for pay to be confirmed', value: String(pendingAuditJobs.length) },
+  ];
+
   return (
-    <div className="space-y-4 max-w-7xl mx-auto pb-12">
+    <div>
       <PageHeader
         title="History"
-        subtitle={isDriver ? "Technician earnings audit ledger, past roadside dispatches, and proof receipts" : "View completed orders, past customer dispatches, and recorded labor compensation"}
+        subtitle="Finished jobs and your pay for them"
         actions={
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => refetch()}
-              className="btn-secondary px-3 py-2 cursor-pointer"
-              title="Refresh history"
+          <>
+            <Select
+              aria-label="Period"
+              value={timeframe}
+              onChange={(e) => setTimeframe(e.target.value as TimeframeFilter)}
+              className="w-auto"
             >
-              <RefreshCw size={14} />
-              <span className="hidden sm:inline">Refresh</span>
-            </button>
-          </div>
+              {(Object.keys(timeframeLabels) as TimeframeFilter[]).map((option) => (
+                <option key={option} value={option}>
+                  {timeframeLabels[option]}
+                </option>
+              ))}
+            </Select>
+            <Button onClick={() => refetch()} disabled={isFetching} className="min-h-11 sm:min-h-9">
+              <RefreshCw className={isFetching ? 'size-4 animate-spin' : 'size-4'} />
+              Refresh
+            </Button>
+          </>
         }
       />
 
-      {/* Total Audited Earnings Container with Custom In-DOM Dropdown on Top Right */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-4 sm:p-5">
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-xs sm:text-sm font-medium text-slate-500">
-            Total Audited Earnings
-          </span>
-
-          {/* Clean Custom Popover Dropdown */}
-          <div className="relative" ref={dropdownRef}>
-            <button
-              type="button"
-              onClick={() => setIsDropdownOpen((prev) => !prev)}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-50 hover:bg-slate-100 border border-slate-200/90 rounded-xl text-xs font-semibold text-slate-800 transition cursor-pointer select-none"
-              aria-expanded={isDropdownOpen}
-            >
-              <span>{timeframeLabels[timeframe]}</span>
-              <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-150 ${isDropdownOpen ? 'rotate-180' : ''}`} />
-            </button>
-
-            {isDropdownOpen && (
-              <div className="absolute right-0 top-full mt-1.5 w-40 bg-white rounded-xl border border-slate-200/90 shadow-lg py-1 z-50 animate-in fade-in zoom-in-95 duration-100">
-                {(['THIS_MONTH', 'THIS_YEAR', 'LAST_7_DAYS', 'TODAY', 'LIFETIME'] as TimeframeFilter[]).map((tf) => (
-                  <button
-                    key={tf}
-                    type="button"
-                    onClick={() => {
-                      setTimeframe(tf);
-                      setIsDropdownOpen(false);
-                    }}
-                    className={`w-full text-left px-3.5 py-2 text-xs font-medium flex items-center justify-between transition cursor-pointer ${
-                      timeframe === tf
-                        ? 'bg-slate-100 text-slate-900 font-bold'
-                        : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                    }`}
-                  >
-                    <span>{timeframeLabels[tf]}</span>
-                    {timeframe === tf && <Check className="w-3.5 h-3.5 text-slate-900" />}
-                  </button>
-                ))}
-              </div>
-            )}
+      <dl
+        aria-busy={isLoading}
+        className="mb-4 grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200 sm:mb-6 sm:grid-cols-3"
+      >
+        {figures.map(({ label, value }) => (
+          <div key={label} className="flex items-center justify-between gap-4 bg-white px-4 py-3 sm:block sm:px-5 sm:py-4">
+            <dt className="text-[13px] font-medium leading-5 text-slate-600">{label}</dt>
+            <dd className="text-xl font-semibold leading-8 tracking-tight tabular-nums text-slate-900 sm:mt-1">
+              {jobsResponse ? value : '—'}
+            </dd>
           </div>
-        </div>
+        ))}
+      </dl>
 
-        <div className="mt-2 flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 sm:gap-4">
-          <div className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            {formatCurrency(centsToDollars(auditedEarnedCents), currencySymbol)}
-          </div>
-          <div className="text-xs font-normal text-slate-500">
-            {auditedJobs.length} audited of {completedJobs.length} completed dispatches{' '}
-            {pendingAuditJobs.length > 0 && `(${pendingAuditJobs.length} awaiting audit)`}
-          </div>
-        </div>
-      </div>
-
-      {/* Status Drill-Down Filter Strip */}
-      <div className="flex items-center gap-1.5 p-1.5 bg-slate-100/90 rounded-2xl border border-slate-200/80 overflow-x-auto select-none">
-        <button
-          type="button"
-          onClick={() => setFilterTab('ALL')}
-          className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
-            filterTab === 'ALL'
-              ? 'bg-white text-slate-900 shadow-2xs'
-              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
-          }`}
-        >
-          All ({timeframeJobs.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setFilterTab('AUDITED')}
-          className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
-            filterTab === 'AUDITED'
-              ? 'bg-white text-slate-900 shadow-2xs'
-              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
-          }`}
-        >
-          Audited ({auditedJobs.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setFilterTab('PENDING_AUDIT')}
-          className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
-            filterTab === 'PENDING_AUDIT'
-              ? 'bg-white text-slate-900 shadow-2xs'
-              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
-          }`}
-        >
-          Pending Audit ({pendingAuditJobs.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setFilterTab('CANCELLED')}
-          className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
-            filterTab === 'CANCELLED'
-              ? 'bg-white text-slate-900 shadow-2xs'
-              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
-          }`}
-        >
-          Cancelled ({cancelledJobs.length})
-        </button>
-      </div>
-
-      {/* Main Content Area: 100% Container Cards */}
-      {isLoading ? (
-        <div className="bg-white rounded-2xl border border-slate-200 p-8 h-64 animate-pulse flex items-center justify-center text-slate-400">
-          Loading history records...
-        </div>
-      ) : displayedJobs.length === 0 ? (
-        <EmptyState
-          icon={HistoryIcon}
-          title="No orders found"
-          description={isDriver ? "No dispatches matching the selected audit criteria." : "Completed or archived roadside service orders will automatically appear here."}
+      <div className="overflow-clip rounded-xl border border-slate-200 bg-white">
+        <Tabs
+          items={[
+            { id: 'ALL', label: 'All', count: jobsResponse && timeframeJobs.length },
+            { id: 'AUDITED', label: 'Pay confirmed', count: jobsResponse && auditedJobs.length },
+            { id: 'PENDING_AUDIT', label: 'Pay not confirmed', count: jobsResponse && pendingAuditJobs.length },
+            { id: 'CANCELLED', label: 'Cancelled or declined', count: jobsResponse && cancelledJobs.length },
+          ]}
+          value={filterTab}
+          onChange={setFilterTab}
         />
-      ) : (
-        <div className="grid grid-cols-1 gap-3">
-          {displayedJobs.map((job: any) => {
-            const method = job.paymentMethod || 'CASH';
-            const isAudited = isJobAudited(job);
-            const feeCents = job.repairerFeeCents || 0;
 
-            return (
-              <div key={job.id} className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs hover:border-slate-300 transition space-y-3">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-mono font-bold text-slate-900 text-xs bg-slate-100 px-2 py-0.5 rounded-lg">
-                      #{job.jobCode || job.jobNumber}
-                    </span>
-                    <span className="font-bold text-slate-800 text-xs">
-                      {job.customer?.fullName || job.recipientName || 'Customer'}
-                    </span>
-                    {job.customer?.phone && (
-                      <a href={`tel:${job.customer.phone}`} className="text-[11px] font-mono text-blue-600 hover:underline flex items-center gap-1">
-                        <Phone size={10} />
-                        <span>{job.customer.phone}</span>
-                      </a>
-                    )}
-                  </div>
+        {isLoading ? (
+          <p role="status" className="px-4 py-10 text-center text-sm text-slate-600">
+            Loading your history…
+          </p>
+        ) : isError && !jobsResponse ? (
+          <div role="alert" className="space-y-3 px-4 py-10 text-center text-sm text-slate-700">
+            <p>Your history could not be loaded. Check your connection.</p>
+            <Button size="lg" onClick={() => refetch()}>
+              Try again
+            </Button>
+          </div>
+        ) : displayedJobs.length === 0 ? (
+          <p className="px-4 py-10 text-center text-sm text-slate-600">No jobs here for this period.</p>
+        ) : (
+          <ul className="@container divide-y divide-slate-200">
+            {displayedJobs.map((job: any) => {
+              const isCompleted = job.status === 'COMPLETED';
+              const isDeclinedByMe = isDriver && !isCompleted && job.lastDeclinedDriverId === user?.id;
+              const feeCents = job.repairerFeeCents || 0;
+              const symbol = jobSymbol(job, currencySymbol);
+              const work = jobWork(job);
+              const total = formatCurrency(centsToDollars(job.totalCents || job.cashCollectedCents || 0), symbol);
 
-                  <div className="flex items-center gap-2">
-                    <span className="text-[11px] text-slate-400 flex items-center gap-1">
-                      <Calendar size={11} />
-                      <span>{formatDate(job.completedAt || job.createdAt)}</span>
-                    </span>
-                    <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${
-                      job.status === 'COMPLETED'
-                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                        : 'bg-rose-50 text-rose-800 border-rose-200'
-                    }`}>
-                      {job.status}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Body: Location, Vehicle, and Payment Details */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                  <div>
-                    <span className="text-[10px] font-bold uppercase text-slate-400 block">Service Location</span>
-                    <p className="text-slate-700 font-medium truncate mt-0.5 flex items-start gap-1" title={job.serviceAddress || 'Address on file'}>
-                      <MapPin size={12} className="text-red-500 shrink-0 mt-0.5" />
-                      <span className="truncate">{job.serviceAddress || 'Roadside Location'}</span>
+              return (
+                <li key={job.id} className="px-4 py-4 text-[13px] leading-5 text-slate-600 sm:px-5">
+                  <div className="flex items-start justify-between gap-3">
+                    <p>
+                      <span className="block font-semibold tabular-nums text-slate-900">
+                        {job.jobCode || job.jobNumber}
+                      </span>
+                      <span className="block text-xs">{formatDate(job.completedAt || job.createdAt)}</span>
                     </p>
+                    <StatusDot status={isDeclinedByMe ? 'DECLINED' : job.status} />
                   </div>
 
-                  <div>
-                    <span className="text-[10px] font-bold uppercase text-slate-400 block">Vehicle & Tire</span>
-                    <p className="text-slate-800 font-semibold mt-0.5 flex items-center gap-1.5">
-                      <Car size={12} className="text-slate-400 shrink-0" />
-                      <span>{job.vehicle ? `${job.vehicle.year || ''} ${job.vehicle.make} ${job.vehicle.model}`.trim() : 'Standard Vehicle'}</span>
-                    </p>
-                    {job.vehicle?.tireSize && (
-                      <span className="text-[10px] font-mono text-slate-500">
-                        Tire: <strong>{job.vehicle.tireSize}</strong>
-                      </span>
-                    )}
-                  </div>
-
-                  <div>
-                    <span className="text-[10px] font-bold uppercase text-slate-400 block">Settlement & Method</span>
-                    <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                      <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border ${
-                        method === 'CASH'
-                          ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                          : method === 'POS'
-                          ? 'bg-blue-50 text-blue-800 border-blue-200'
-                          : 'bg-purple-50 text-purple-800 border-purple-200'
-                      }`}>
-                        {method.replace('_', ' ')}
-                      </span>
-                      <span className="font-mono font-bold text-slate-900 text-xs">
-                        {formatCurrency(centsToDollars(job.totalCents || job.cashCollectedCents || 0), currencySymbol)}
-                      </span>
+                  <div className="mt-2 grid gap-x-6 gap-y-2 @min-[44rem]:grid-cols-3">
+                    <div className="min-w-0">
+                      <p className="break-words text-sm font-semibold text-slate-900">
+                        {job.customer?.fullName || job.recipientName || 'Customer'}
+                      </p>
+                      {job.customer?.phone && (
+                        <a
+                          href={`tel:${job.customer.phone}`}
+                          className="inline-flex min-h-11 items-center tabular-nums underline underline-offset-2 hover:text-slate-900 sm:min-h-0"
+                        >
+                          {job.customer.phone}
+                        </a>
+                      )}
                     </div>
+                    <div className="min-w-0 break-words">
+                      <p>{job.serviceAddress || 'No address recorded'}</p>
+                      <p>{[work.vehicle, work.tire].filter(Boolean).join(' · ')}</p>
+                    </div>
+                    <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-right">
+                      <dt className="text-left">Job total</dt>
+                      <dd className="font-medium tabular-nums text-slate-900">
+                        {total}
+                        {isCompleted && (
+                          <span className="block font-normal text-slate-600">
+                            {PAYMENT_METHODS[job.paymentMethod || 'CASH'] ?? job.paymentMethod}
+                          </span>
+                        )}
+                      </dd>
+                      {isCompleted && (
+                        <>
+                          <dt className="text-left">Your pay</dt>
+                          <dd className="font-medium tabular-nums text-slate-900">
+                            {isJobAudited(job) && feeCents > 0
+                              ? formatCurrency(centsToDollars(feeCents), symbol)
+                              : 'Not confirmed yet'}
+                          </dd>
+                        </>
+                      )}
+                    </dl>
                   </div>
-                </div>
-
-                {/* Footer: Payout audit badge */}
-                {job.status === 'COMPLETED' && (
-                  <div className="pt-2 border-t border-slate-100 text-xs flex items-center justify-between">
-                    {isAudited && feeCents > 0 ? (
-                      <span className="font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200 inline-flex items-center gap-1.5">
-                        <CheckCircle2 size={12} className="text-emerald-600" />
-                        <span>Job Earning: {formatCurrency(centsToDollars(feeCents), currencySymbol)} (Audited)</span>
-                      </span>
-                    ) : (
-                      <span className="font-medium text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200 inline-flex items-center gap-1.5" title="Technician fee awaiting accountant audit">
-                        <Clock size={12} className="text-slate-500" />
-                        <span>Fee Pending (Awaiting Audit)</span>
-                      </span>
-                    )}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
     </div>
   );
 }

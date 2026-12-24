@@ -1,72 +1,96 @@
+import type { ReactNode } from 'react';
+import { Plus } from 'lucide-react';
 import JobTable from './JobTable';
-import JobCard from './JobCard';
+import type { JobRow } from '../../jobs/jobDisplay';
 import Pagination from '../../common/Pagination';
-import { TableSkeleton } from '../../common/Skeleton';
-import EmptyState from '../../ui/EmptyState';
-import { Wrench, Plus } from 'lucide-react';
+import Button from '../../ui/Button';
+import { cn } from '../../../utils/cn';
 
 interface JobListContainerProps {
   isLoading: boolean;
-  jobs: any[];
+  isError: boolean;
+  /** The rows belong to the previous filters while new ones load. */
+  isStale: boolean;
+  jobs: JobRow[];
   pagination: { page: number; totalPages: number; total?: number };
   onPageChange: (page: number) => void;
-  onViewJob: (job: any) => void;
-  onAssignDriver: (job: any) => void;
+  onViewJob: (job: JobRow) => void;
+  onAssignDriver: (job: JobRow) => void;
   onCreateJobClick: () => void;
+  onRetry: () => void;
+  /** Present when filters are set, so an empty list can offer to clear them. */
+  onClearFilters?: () => void;
 }
 
 export default function JobListContainer({
   isLoading,
+  isError,
+  isStale,
   jobs,
   pagination,
   onPageChange,
   onViewJob,
   onAssignDriver,
   onCreateJobClick,
+  onRetry,
+  onClearFilters,
 }: JobListContainerProps) {
+  if (isError) {
+    return (
+      <Message title="Could not load jobs" text="Check your connection, then try again.">
+        <Button onClick={onRetry}>Try again</Button>
+      </Message>
+    );
+  }
+
   if (isLoading) {
-    return <TableSkeleton rows={8} cols={7} />;
+    return (
+      <div role="status" aria-label="Loading jobs" className="animate-pulse divide-y divide-slate-100">
+        {Array.from({ length: 6 }, (_, i) => (
+          <div key={i} className="flex gap-6 px-4 py-5 sm:px-5">
+            <div className="h-4 w-28 rounded bg-slate-100" />
+            <div className="h-4 flex-1 rounded bg-slate-100" />
+            <div className="h-4 w-20 rounded bg-slate-100" />
+          </div>
+        ))}
+      </div>
+    );
   }
 
   if (jobs.length === 0) {
-    return (
-      <EmptyState
-        icon={Wrench}
-        title="No jobs matching criteria"
-        description="There are currently no active job tickets matching your search or filters."
-        action={
-          <button type="button" onClick={onCreateJobClick} className="btn-primary">
-            <Plus size={14} />
-            <span>Create First Job</span>
-          </button>
-        }
-      />
+    return onClearFilters ? (
+      <Message title="No jobs match these filters" text="Try another search, or clear the filters.">
+        <Button onClick={onClearFilters}>Clear filters</Button>
+      </Message>
+    ) : (
+      <Message title="No jobs here" text="Jobs with this status will show up in this list.">
+        <Button onClick={onCreateJobClick}>
+          <Plus size={16} />
+          <span>New job</span>
+        </Button>
+      </Message>
     );
   }
 
   return (
-    <div className="space-y-4">
-      <div className="hidden md:block bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-2xs">
-        <JobTable jobs={jobs} onViewJob={onViewJob} onAssignDriver={onAssignDriver} />
-        <Pagination
-          currentPage={pagination.page}
-          totalPages={pagination.totalPages}
-          totalCount={pagination.total}
-          onPageChange={onPageChange}
-        />
-      </div>
+    <div aria-busy={isStale} className={cn('transition-opacity', isStale && 'opacity-50')}>
+      <JobTable jobs={jobs} onViewJob={onViewJob} onAssignDriver={onAssignDriver} />
+      <Pagination
+        currentPage={pagination.page}
+        totalPages={pagination.totalPages}
+        totalCount={pagination.total}
+        onPageChange={onPageChange}
+      />
+    </div>
+  );
+}
 
-      <div className="grid grid-cols-1 gap-3 md:hidden">
-        {jobs.map((j) => (
-          <JobCard key={j.id} job={j} onViewJob={onViewJob} onAssignDriver={onAssignDriver} />
-        ))}
-        <Pagination
-          currentPage={pagination.page}
-          totalPages={pagination.totalPages}
-          totalCount={pagination.total}
-          onPageChange={onPageChange}
-        />
-      </div>
+function Message({ title, text, children }: { title: string; text: string; children: ReactNode }) {
+  return (
+    <div className="px-4 py-14 text-center">
+      <p className="text-[15px] font-semibold text-slate-900">{title}</p>
+      <p className="mt-1 text-[13px] text-slate-600">{text}</p>
+      <div className="mt-4">{children}</div>
     </div>
   );
 }

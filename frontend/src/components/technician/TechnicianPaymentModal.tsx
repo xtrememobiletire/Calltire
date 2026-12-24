@@ -1,8 +1,11 @@
 import { useState, useEffect } from 'react';
-import { Camera, X, AlertCircle } from 'lucide-react';
+import { Camera } from 'lucide-react';
 import Modal from '../ui/Modal';
 import { formatCurrency, centsToDollars } from '../../utils/currency';
 import { toast } from 'sonner';
+import Button from '../ui/Button';
+import Input from '../ui/Input';
+import { PAYMENT_METHODS, jobSymbol } from './technicianJob';
 
 interface TechnicianPaymentModalProps {
   isOpen: boolean;
@@ -12,6 +15,8 @@ interface TechnicianPaymentModalProps {
   isSubmitting: boolean;
   onComplete: (data: { paymentMethod: 'CASH' | 'POS' | 'E_TRANSFER'; amountCents: number; receiptFile: File | null }) => void;
 }
+
+const METHODS = ['CASH', 'POS', 'E_TRANSFER'] as const;
 
 export default function TechnicianPaymentModal({
   isOpen,
@@ -27,6 +32,7 @@ export default function TechnicianPaymentModal({
   const [receiptPreview, setReceiptPreview] = useState<string | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
 
+  const symbol = jobSymbol(job, currencySymbol);
   const requiredAmount = job?.totalCents ? centsToDollars(job.totalCents) : 0;
 
   useEffect(() => {
@@ -38,6 +44,8 @@ export default function TechnicianPaymentModal({
       setPaymentMethod('CASH');
     }
   }, [job?.id, requiredAmount]);
+
+  const proofName = paymentMethod === 'POS' ? 'card slip' : 'e-transfer confirmation';
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -61,22 +69,21 @@ export default function TechnicianPaymentModal({
     const parsedAmount = parseFloat(amountInput);
 
     if (isNaN(parsedAmount) || parsedAmount <= 0) {
-      const err = 'Please enter a valid payment amount greater than 0';
+      const err = 'Enter the amount you collected. It must be more than 0.';
       setValidationError(err);
       toast.error(err);
       return;
     }
 
     if (requiredAmount > 0 && parsedAmount < requiredAmount) {
-      const err = `Amount collected (${formatCurrency(parsedAmount, currencySymbol)}) cannot be less than invoice total (${formatCurrency(requiredAmount, currencySymbol)})`;
+      const err = `The amount cannot be less than the job total of ${formatCurrency(requiredAmount, symbol)}.`;
       setValidationError(err);
       toast.error(err);
       return;
     }
 
     if ((paymentMethod === 'POS' || paymentMethod === 'E_TRANSFER') && !receiptFile) {
-      const label = paymentMethod === 'POS' ? 'POS terminal slip photo' : 'E-Transfer confirmation screenshot';
-      const err = `Proof photo required: Please attach a ${label}`;
+      const err = `Add a photo of the ${proofName} to finish.`;
       setValidationError(err);
       toast.error(err);
       return;
@@ -96,141 +103,103 @@ export default function TechnicianPaymentModal({
     <Modal
       isOpen={isOpen}
       onClose={isSubmitting ? () => {} : onClose}
-      title="Complete Job & Record Payment"
+      title={`Complete job ${job?.jobCode || job?.jobNumber || ''}`}
       maxWidth="max-w-md"
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
-        {validationError && (
-          <div className="flex items-center gap-2 p-3 bg-red-50 border border-red-200 rounded-xl text-red-800 text-xs">
-            <AlertCircle className="w-4 h-4 text-red-500 shrink-0" />
-            <span>{validationError}</span>
-          </div>
-        )}
-
-        {/* Invoice Summary */}
-        <div className="p-3 bg-slate-50 border border-slate-200/80 rounded-xl flex items-center justify-between">
-          <div>
-            <span className="text-[11px] font-semibold text-slate-500">Invoice Amount</span>
-            <div className="text-sm font-bold text-slate-900">
-              {formatCurrency(requiredAmount, currencySymbol)}
-            </div>
-          </div>
-          <div className="text-right">
-            <span className="text-[11px] font-semibold text-slate-500">Job Code</span>
-            <div className="text-xs font-mono font-bold text-slate-800">
-              #{job?.jobCode || job?.jobNumber}
-            </div>
-          </div>
+      <form onSubmit={handleSubmit} className="space-y-5 text-sm text-slate-700">
+        <div className="flex items-baseline justify-between gap-3">
+          <span>Job total</span>
+          <span className="text-xl font-semibold tabular-nums text-slate-900">
+            {requiredAmount > 0 ? formatCurrency(requiredAmount, symbol) : 'No amount set'}
+          </span>
         </div>
 
-        {/* Payment Method Selector */}
-        <div className="space-y-1.5">
-          <label className="text-xs font-bold text-slate-700">Payment Method</label>
+        <fieldset>
+          <legend className="mb-2 font-semibold text-slate-900">How did the customer pay?</legend>
           <div className="grid grid-cols-3 gap-2">
-            {[
-              { id: 'CASH' as const, label: 'Cash' },
-              { id: 'POS' as const, label: 'POS Terminal' },
-              { id: 'E_TRANSFER' as const, label: 'E-Transfer' },
-            ].map((m) => {
-              const isSelected = paymentMethod === m.id;
-              return (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => setPaymentMethod(m.id)}
-                  className={`py-2 px-3 rounded-xl text-xs font-bold border transition text-center cursor-pointer ${
-                    isSelected
-                      ? 'bg-slate-900 border-slate-900 text-white shadow-xs'
-                      : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
-                  }`}
-                >
-                  {m.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Amount Input */}
-        <div className="space-y-1.5">
-          <label className="text-xs font-bold text-slate-700">Amount Collected ({currencySymbol})</label>
-          <div className="flex items-stretch rounded-xl border border-slate-200 bg-white shadow-2xs focus-within:ring-2 focus-within:ring-slate-900 overflow-hidden">
-            <span className="inline-flex items-center justify-center px-3 bg-slate-100 border-r border-slate-200 text-xs font-bold text-slate-600 select-none shrink-0">
-              {currencySymbol}
-            </span>
-            <input
-              type="number"
-              step="0.01"
-              value={amountInput}
-              onChange={(e) => {
-                setAmountInput(e.target.value);
-                setValidationError(null);
-              }}
-              placeholder="0.00"
-              className="w-full px-3 py-2 text-xs font-mono font-bold bg-white focus:outline-none"
-            />
-          </div>
-        </div>
-
-        {/* Receipt Proof Photo for POS or E_TRANSFER */}
-        {(paymentMethod === 'POS' || paymentMethod === 'E_TRANSFER') && (
-          <div className="space-y-1.5 pt-1">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-bold text-slate-700">
-                {paymentMethod === 'POS' ? 'POS Terminal Slip Photo' : 'E-Transfer Confirmation Screenshot'}
-                <span className="text-red-500 ml-1">*</span>
+            {METHODS.map((method) => (
+              <label
+                key={method}
+                className="relative flex min-h-12 cursor-pointer items-center justify-center rounded-lg border border-slate-300 px-1 text-center text-[13px] font-semibold leading-4.5 text-slate-700 has-checked:border-slate-900 has-checked:bg-slate-900 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-slate-900"
+              >
+                <input
+                  type="radio"
+                  name="payment-method"
+                  value={method}
+                  checked={paymentMethod === method}
+                  onChange={() => setPaymentMethod(method)}
+                  className="sr-only"
+                />
+                {PAYMENT_METHODS[method]}
               </label>
-            </div>
+            ))}
+          </div>
+        </fieldset>
 
+        <div>
+          <label htmlFor="amount-collected" className="mb-2 block font-semibold text-slate-900">
+            Amount collected ({symbol})
+          </label>
+          <Input
+            id="amount-collected"
+            type="number"
+            inputMode="decimal"
+            step="0.01"
+            value={amountInput}
+            onChange={(e) => {
+              setAmountInput(e.target.value);
+              setValidationError(null);
+            }}
+            placeholder="0.00"
+            className="min-h-12 text-lg font-semibold tabular-nums sm:min-h-12 sm:text-lg"
+          />
+        </div>
+
+        {(paymentMethod === 'POS' || paymentMethod === 'E_TRANSFER') && (
+          <div>
+            <p className="mb-2 font-semibold text-slate-900">Photo of the {proofName}</p>
             {receiptPreview ? (
-              <div className="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-950/5 p-1 flex items-center justify-center">
-                <img src={receiptPreview} alt="Receipt preview" className="max-h-40 rounded-lg object-contain" />
-                <p className="text-[10px] text-slate-500 font-medium text-center mt-1">
-                  Preview verified locally (Cloudflare storage pending — receipt is not stored on server)
-                </p>
-                <button
-                  type="button"
-                  onClick={handleClearFile}
-                  className="absolute top-2 right-2 p-1 bg-slate-900/80 hover:bg-slate-900 text-white rounded-full transition cursor-pointer"
-                  title="Remove photo"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
+              <div className="space-y-2">
+                <img
+                  src={receiptPreview}
+                  alt={`Your photo of the ${proofName}`}
+                  className="mx-auto max-h-48 rounded-lg border border-slate-200 object-contain"
+                />
+                <p className="text-xs">This photo is not saved in the system yet. Keep the original.</p>
+                <Button size="lg" className="w-full" onClick={handleClearFile}>
+                  Remove photo
+                </Button>
               </div>
             ) : (
-              <label className="border-2 border-dashed border-slate-200 hover:border-slate-400 rounded-xl p-4 flex flex-col items-center justify-center gap-1.5 text-center cursor-pointer transition bg-slate-50/50 hover:bg-slate-50">
-                <Camera className="w-6 h-6 text-slate-400" />
-                <span className="text-xs font-semibold text-slate-700">Take Photo or Upload Image</span>
-                <span className="text-[10px] text-slate-400">PNG, JPG up to 10MB</span>
+              <label className="btn-secondary btn-lg relative min-h-12 w-full has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-slate-900">
+                <Camera className="size-4" />
+                Add photo
                 <input
                   type="file"
                   accept="image/*"
                   capture="environment"
                   onChange={handleFileChange}
-                  className="hidden"
+                  className="sr-only"
                 />
               </label>
             )}
           </div>
         )}
 
-        {/* Action Buttons */}
-        <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={isSubmitting}
-            className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer disabled:opacity-50"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="px-4 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 rounded-xl transition cursor-pointer disabled:opacity-50 shadow-xs"
-          >
-            {isSubmitting ? 'Submitting...' : 'Mark Completed'}
-          </button>
+        <div className="border-t border-slate-200 pt-4">
+          {validationError && (
+            <p role="alert" className="mb-3 font-medium text-red-700">
+              {validationError}
+            </p>
+          )}
+          <div className="grid grid-cols-[1fr_2fr] gap-2">
+            <Button size="lg" className="min-h-12" onClick={onClose} disabled={isSubmitting}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" size="lg" className="min-h-12 text-base" disabled={isSubmitting}>
+              {isSubmitting ? 'Saving…' : 'Complete job'}
+            </Button>
+          </div>
         </div>
       </form>
     </Modal>

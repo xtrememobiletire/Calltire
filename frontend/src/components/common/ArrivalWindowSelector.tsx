@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { Clock, Calendar, Zap, Sun, Sunset, Moon } from 'lucide-react';
 import {
   getDefaultTimezoneForCountry,
   getTodayInTz,
@@ -9,6 +8,10 @@ import {
   formatDate,
   PKT_TIMEZONE,
 } from '../../utils/date';
+import Button from '../ui/Button';
+import Input from '../ui/Input';
+import Select from '../ui/Select';
+import ChoiceButton from './ChoiceButton';
 
 export interface ArrivalWindowData {
   arrivalWindowStart?: string; // ISO string
@@ -33,13 +36,71 @@ interface ArrivalWindowSelectorProps {
 }
 
 const ETA_PRESETS = [
-  { label: 'ASAP (~20m)', minutes: 20 },
-  { label: '30 mins', minutes: 30 },
-  { label: '45 mins', minutes: 45 },
+  { label: 'ASAP, 20 min', minutes: 20 },
+  { label: '30 min', minutes: 30 },
+  { label: '45 min', minutes: 45 },
   { label: '1 hour', minutes: 60 },
-  { label: '90 mins', minutes: 90 },
+  { label: '90 min', minutes: 90 },
   { label: '2 hours', minutes: 120 },
 ];
+
+const RANGE_PRESETS = [
+  { id: '1HR', label: 'Next hour' },
+  { id: '2HR', label: 'Next 2 hours' },
+  { id: 'MORNING', label: 'Morning, 8 to 12' },
+  { id: 'AFTERNOON', label: 'Afternoon, 12 to 5' },
+  { id: 'EVENING', label: 'Evening, 5 to 9' },
+] as const;
+
+type DayHalf = 'AM' | 'PM';
+
+interface TimeFieldProps {
+  label: string;
+  hour: number;
+  minute: string;
+  half: DayHalf;
+  onChange: (hour: number, minute: string, half: DayHalf) => void;
+}
+
+function TimeField({ label, hour, minute, half, onChange }: TimeFieldProps) {
+  return (
+    <div role="group" aria-label={label}>
+      <p className="mb-1.5 text-xs font-medium text-slate-700">{label}</p>
+      <div className="flex items-center gap-1.5">
+        <Select
+          aria-label={`${label}, hour`}
+          value={hour}
+          onChange={(e) => onChange(Number(e.target.value), minute, half)}
+          className="w-17 tabular-nums"
+        >
+          {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((h) => (
+            <option key={h} value={h}>
+              {h}
+            </option>
+          ))}
+        </Select>
+        <span className="text-slate-500">:</span>
+        <Select
+          aria-label={`${label}, minutes`}
+          value={minute}
+          onChange={(e) => onChange(hour, e.target.value, half)}
+          className="w-17 tabular-nums"
+        >
+          {['00', '15', '30', '45'].map((m) => (
+            <option key={m} value={m}>
+              {m}
+            </option>
+          ))}
+        </Select>
+        {(['AM', 'PM'] as const).map((option) => (
+          <ChoiceButton key={option} selected={half === option} onClick={() => onChange(hour, minute, option)}>
+            {option}
+          </ChoiceButton>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export const ArrivalWindowSelector: React.FC<ArrivalWindowSelectorProps> = ({
   value,
@@ -257,301 +318,130 @@ export const ArrivalWindowSelector: React.FC<ArrivalWindowSelectorProps> = ({
     }
   }, [activeTz, mode]);
 
+  const promisedAt = value?.arrivalWindowStart || value?.appointmentDate;
+
+  const promisedIn = (tz: string) =>
+    `${formatDate(promisedAt, tz)}${value?.arrivalWindowEnd ? ` – ${formatTimeInTz(value.arrivalWindowEnd, tz)}` : ''}`;
+
   return (
-    <div className={`space-y-3 ${className}`}>
-      {/* Mode Toggle */}
+    <div className={`space-y-4 ${className}`}>
       {!hideModeToggle && (
-        <div className="flex items-center gap-2 p-1 bg-slate-100 rounded-xl border border-slate-200">
-          <button
-            type="button"
+        <div role="group" aria-label="How to set the arrival time" className="grid grid-cols-2 gap-2">
+          <ChoiceButton
+            selected={mode === 'ETA'}
             onClick={() => {
               setMode('ETA');
               handleEtaSelect(selectedEta);
             }}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-bold transition cursor-pointer ${
-              mode === 'ETA'
-                ? 'bg-red-600 text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
-            }`}
           >
-            <Zap className="w-3.5 h-3.5 text-red-500" />
-            <span>Quick ETA / Urgent</span>
-          </button>
-
-          <button
-            type="button"
+            Time from now
+          </ChoiceButton>
+          <ChoiceButton
+            selected={mode === 'WINDOW'}
             onClick={() => {
               setMode('WINDOW');
               updateWindowTimes(windowDate, startHour, startMinute, startAmPm, endHour, endMinute, endAmPm);
             }}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-bold transition cursor-pointer ${
-              mode === 'WINDOW'
-                ? 'bg-red-600 text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
-            }`}
           >
-            <Clock className="w-3.5 h-3.5 text-slate-400" />
-            <span>Between Time (Arrival Window)</span>
-          </button>
+            Time window
+          </ChoiceButton>
         </div>
       )}
 
-      {/* Mode 1: Quick ETA Pills */}
       {mode === 'ETA' && (
-        <div className="space-y-2">
-          <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+        <div className="@container">
+          <div role="group" aria-label="Arrive within" className="grid grid-cols-3 gap-2 @min-[36rem]:grid-cols-6">
             {ETA_PRESETS.map((preset) => (
-              <button
+              <ChoiceButton
                 key={preset.minutes}
-                type="button"
+                selected={selectedEta === preset.minutes}
                 onClick={() => handleEtaSelect(preset.minutes)}
-                className={`py-2 px-2.5 rounded-lg border text-xs font-medium text-center transition flex flex-col items-center justify-center gap-0.5 ${
-                  selectedEta === preset.minutes
-                    ? 'border-red-600 bg-red-50 text-red-700 shadow-2xs font-bold'
-                    : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
-                }`}
+                className="whitespace-normal px-1.5"
               >
-                <span>{preset.label}</span>
-              </button>
+                {preset.label}
+              </ChoiceButton>
             ))}
           </div>
-          <div className="text-[11px] text-slate-500 flex items-center gap-1.5">
-            <Clock className="w-3 h-3 text-slate-400" />
-            <span>Driver target arrival: <strong className="text-slate-700">{value?.displayLabel || `~${selectedEta}m`}</strong></span>
-          </div>
         </div>
       )}
 
-      {/* Mode 2: Between Time Window Picker */}
       {mode === 'WINDOW' && (
-        <div className="p-3 bg-slate-50/80 rounded-xl border border-slate-200 space-y-3">
-          {/* Preset Buttons */}
+        <div className="space-y-4">
           {!hidePresets && (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] font-medium text-slate-500 mr-1">Presets:</span>
-            <button
-              type="button"
-              onClick={() => applyPresetRange('1HR')}
-              className="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 hover:border-slate-300 text-xs font-semibold text-slate-700 hover:text-slate-900 transition shadow-2xs cursor-pointer"
-            >
-              +1 Hr Window
-            </button>
-            <button
-              type="button"
-              onClick={() => applyPresetRange('2HR')}
-              className="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 hover:border-slate-300 text-xs font-semibold text-slate-700 hover:text-slate-900 transition shadow-2xs cursor-pointer"
-            >
-              +2 Hr Window
-            </button>
-            <button
-              type="button"
-              onClick={() => applyPresetRange('MORNING')}
-              className="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-50 border border-slate-200 hover:border-amber-300 text-xs font-semibold text-slate-700 hover:text-amber-800 transition shadow-2xs flex items-center gap-1 cursor-pointer"
-            >
-              <Sun className="w-3.5 h-3.5 text-amber-500" /> Morning (8am-12pm)
-            </button>
-            <button
-              type="button"
-              onClick={() => applyPresetRange('AFTERNOON')}
-              className="px-2.5 py-1 rounded-lg bg-white hover:bg-orange-50 border border-slate-200 hover:border-orange-300 text-xs font-semibold text-slate-700 hover:text-orange-800 transition shadow-2xs flex items-center gap-1 cursor-pointer"
-            >
-              <Sunset className="w-3.5 h-3.5 text-orange-500" /> Afternoon (12pm-5pm)
-            </button>
-            <button
-              type="button"
-              onClick={() => applyPresetRange('EVENING')}
-              className="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 hover:border-slate-300 text-xs font-semibold text-slate-700 hover:text-slate-900 transition shadow-2xs flex items-center gap-1 cursor-pointer"
-            >
-              <Moon className="w-3.5 h-3.5 text-slate-600" /> Evening (5pm-9pm)
-            </button>
-          </div>
+            <div className="flex flex-wrap gap-2">
+              {RANGE_PRESETS.map((preset) => (
+                <Button
+                  key={preset.id}
+                  size="sm"
+                  onClick={() => applyPresetRange(preset.id)}
+                  className="min-h-11 sm:min-h-8"
+                >
+                  {preset.label}
+                </Button>
+              ))}
+            </div>
           )}
 
-          {/* Date Picker */}
-          <div className="flex items-center gap-2">
-            <label className="text-xs font-semibold text-slate-700 flex items-center gap-1 w-24 shrink-0">
-              <Calendar className="w-3.5 h-3.5 text-slate-500" />
-              <span>Service Date</span>
+          <div className="flex flex-wrap gap-x-6 gap-y-4">
+            <label className="block w-full sm:w-44">
+              <span className="mb-1.5 block text-xs font-medium text-slate-700">Date</span>
+              <Input
+                type="date"
+                value={windowDate}
+                min={todayStr}
+                onChange={(e) => {
+                  const d = e.target.value;
+                  setWindowDate(d);
+                  updateWindowTimes(d, startHour, startMinute, startAmPm, endHour, endMinute, endAmPm);
+                }}
+              />
             </label>
-            <input
-              type="date"
-              value={windowDate}
-              min={todayStr}
-              onChange={(e) => {
-                const d = e.target.value;
-                setWindowDate(d);
-                updateWindowTimes(d, startHour, startMinute, startAmPm, endHour, endMinute, endAmPm);
+            <TimeField
+              label="Arrive after"
+              hour={startHour}
+              minute={startMinute}
+              half={startAmPm}
+              onChange={(h, m, half) => {
+                setStartHour(h);
+                setStartMinute(m);
+                setStartAmPm(half);
+                updateWindowTimes(windowDate, h, m, half, endHour, endMinute, endAmPm);
               }}
-              className="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900"
+            />
+            <TimeField
+              label="Arrive before"
+              hour={endHour}
+              minute={endMinute}
+              half={endAmPm}
+              onChange={(h, m, half) => {
+                setEndHour(h);
+                setEndMinute(m);
+                setEndAmPm(half);
+                updateWindowTimes(windowDate, startHour, startMinute, startAmPm, h, m, half);
+              }}
             />
           </div>
-
-          {/* Start and End Window Selectors */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-slate-200/80">
-            {/* Start Time */}
-            <div className="space-y-1">
-              <span className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider">
-                Arrive Between (Start)
-              </span>
-              <div className="flex items-center gap-1.5">
-                <select
-                  value={startHour}
-                  onChange={(e) => {
-                    const h = Number(e.target.value);
-                    setStartHour(h);
-                    updateWindowTimes(windowDate, h, startMinute, startAmPm, endHour, endMinute, endAmPm);
-                  }}
-                  className="h-11 min-w-[64px] px-2.5 text-sm font-semibold rounded-xl border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900 tabular-nums"
-                >
-                  {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((h) => (
-                    <option key={h} value={h}>
-                      {h}
-                    </option>
-                  ))}
-                </select>
-                <span className="text-slate-400 font-bold">:</span>
-                <select
-                  value={startMinute}
-                  onChange={(e) => {
-                    const m = e.target.value;
-                    setStartMinute(m);
-                    updateWindowTimes(windowDate, startHour, m, startAmPm, endHour, endMinute, endAmPm);
-                  }}
-                  className="h-11 min-w-[64px] px-2.5 text-sm font-semibold rounded-xl border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900 tabular-nums"
-                >
-                  {['00', '15', '30', '45'].map((m) => (
-                    <option key={m} value={m}>
-                      {m}
-                    </option>
-                  ))}
-                </select>
-                <div className="flex rounded-lg border border-slate-300 overflow-hidden">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setStartAmPm('AM');
-                      updateWindowTimes(windowDate, startHour, startMinute, 'AM', endHour, endMinute, endAmPm);
-                    }}
-                    className={`h-11 px-3.5 text-sm font-bold transition cursor-pointer tabular-nums flex items-center justify-center ${
-                      startAmPm === 'AM' ? 'bg-red-600 text-white' : 'bg-white text-slate-700 hover:bg-slate-100'
-                    }`}
-                  >
-                    AM
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setStartAmPm('PM');
-                      updateWindowTimes(windowDate, startHour, startMinute, 'PM', endHour, endMinute, endAmPm);
-                    }}
-                    className={`h-11 px-3.5 text-sm font-bold transition cursor-pointer tabular-nums flex items-center justify-center ${
-                      startAmPm === 'PM' ? 'bg-red-600 text-white' : 'bg-white text-slate-700 hover:bg-slate-100'
-                    }`}
-                  >
-                    PM
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* End Time */}
-            <div className="space-y-1">
-              <span className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider">
-                And (End Window)
-              </span>
-              <div className="flex items-center gap-1.5">
-                <select
-                  value={endHour}
-                  onChange={(e) => {
-                    const h = Number(e.target.value);
-                    setEndHour(h);
-                    updateWindowTimes(windowDate, startHour, startMinute, startAmPm, h, endMinute, endAmPm);
-                  }}
-                  className="h-11 min-w-[64px] px-2.5 text-sm font-semibold rounded-xl border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900 tabular-nums"
-                >
-                  {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((h) => (
-                    <option key={h} value={h}>
-                      {h}
-                    </option>
-                  ))}
-                </select>
-                <span className="text-slate-400 font-bold">:</span>
-                <select
-                  value={endMinute}
-                  onChange={(e) => {
-                    const m = e.target.value;
-                    setEndMinute(m);
-                    updateWindowTimes(windowDate, startHour, startMinute, startAmPm, endHour, m, endAmPm);
-                  }}
-                  className="h-11 min-w-[64px] px-2.5 text-sm font-semibold rounded-xl border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900 tabular-nums"
-                >
-                  {['00', '15', '30', '45'].map((m) => (
-                    <option key={m} value={m}>
-                      {m}
-                    </option>
-                  ))}
-                </select>
-                <div className="flex rounded-lg border border-slate-300 overflow-hidden">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEndAmPm('AM');
-                      updateWindowTimes(windowDate, startHour, startMinute, startAmPm, endHour, endMinute, 'AM');
-                    }}
-                    className={`h-11 px-3.5 text-sm font-bold transition cursor-pointer tabular-nums flex items-center justify-center ${
-                      endAmPm === 'AM' ? 'bg-red-600 text-white' : 'bg-white text-slate-700 hover:bg-slate-100'
-                    }`}
-                  >
-                    AM
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEndAmPm('PM');
-                      updateWindowTimes(windowDate, startHour, startMinute, startAmPm, endHour, endMinute, 'PM');
-                    }}
-                    className={`h-11 px-3.5 text-sm font-bold transition cursor-pointer tabular-nums flex items-center justify-center ${
-                      endAmPm === 'PM' ? 'bg-red-600 text-white' : 'bg-white text-slate-700 hover:bg-slate-100'
-                    }`}
-                  >
-                    PM
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-
         </div>
       )}
 
-      {/* Live Window Comparison Strip */}
-      {!hideSummaryStrip && (value?.arrivalWindowStart || value?.appointmentDate) && (
-        <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
-          <div className="flex items-center gap-2.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>
-            <div>
-              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Customer Local Arrival Window</span>
-              <span className="font-bold text-slate-900 font-mono text-xs sm:text-sm">
-                {formatDate(value.arrivalWindowStart || value.appointmentDate, activeTz)}
-                {value.arrivalWindowEnd && ` – ${formatTimeInTz(value.arrivalWindowEnd, activeTz)}`}
-              </span>
-            </div>
-          </div>
-          {showPktWindow && (
-            <div className="flex items-center gap-2 pt-2 sm:pt-0 sm:border-l sm:border-slate-200 sm:pl-3">
-              <span className="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
+      {hideSummaryStrip
+        ? mode === 'ETA' && (
+            <p className="text-xs text-slate-500">Promised arrival: {value?.displayLabel || `~${selectedEta}m`}</p>
+          )
+        : promisedAt && (
+            <dl className="flex flex-wrap gap-x-8 gap-y-2 text-[13px] leading-5">
               <div>
-                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">PKT Shift Window (Karachi)</span>
-                <span className="font-semibold text-slate-700 font-mono text-xs">
-                  {formatDate(value.arrivalWindowStart || value.appointmentDate, PKT_TIMEZONE)}
-                  {value.arrivalWindowEnd && ` – ${formatTimeInTz(value.arrivalWindowEnd, PKT_TIMEZONE)}`}
-                </span>
+                <dt className="text-xs text-slate-500">Promised arrival, customer's time</dt>
+                <dd className="font-medium tabular-nums text-slate-900">{promisedIn(activeTz)}</dd>
               </div>
-            </div>
+              {showPktWindow && (
+                <div>
+                  <dt className="text-xs text-slate-500">Pakistan time</dt>
+                  <dd className="tabular-nums text-slate-700">{promisedIn(PKT_TIMEZONE)}</dd>
+                </div>
+              )}
+            </dl>
           )}
-        </div>
-      )}
     </div>
   );
 };

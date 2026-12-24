@@ -4,6 +4,9 @@ import { User, Truck, Calendar, Clock, Loader2, CheckCircle2, Building2 } from '
 import { userService, type UserItem } from '../../services/userService';
 import PhoneInputField from '../common/PhoneInputField';
 import AddressAutocompleteInput from '../common/AddressAutocompleteInput';
+import Button from '../ui/Button';
+import Input from '../ui/Input';
+import Select from '../ui/Select';
 
 interface EditDriverFormProps {
   driver: UserItem;
@@ -95,12 +98,12 @@ export default function EditDriverForm({
       {/* Header Badge */}
       <div className="flex items-center justify-between pb-2 border-b border-slate-200">
         <div>
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
+          <span className="text-xs font-bold text-slate-500 block">
             {isExternal ? 'Editing External Contractor' : 'Editing Internal Technician'}
           </span>
           <span className="text-xs font-semibold text-slate-700">{driver.email}</span>
         </div>
-        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold border border-slate-200 bg-slate-50 text-slate-600">
+        <span className="px-2 py-0.5 rounded-full text-xs font-bold border border-slate-200 bg-slate-50 text-slate-600 whitespace-nowrap">
           ID: {driver.id.slice(0, 8)}
         </span>
       </div>
@@ -113,27 +116,26 @@ export default function EditDriverForm({
           </label>
           <div className="relative">
             <User className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
+            <Input
               type="text"
               required
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="e.g. Mike Henderson"
-              className="w-full pl-8 pr-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-xs bg-white font-medium"
+              className="pl-8"
             />
           </div>
         </div>
         <div>
           <label className="font-semibold text-slate-700 block mb-1 text-xs">Region</label>
-          <select
+          <Select
             value={countryCode}
             onChange={(e) => setCountryCode(e.target.value as 'CA' | 'US' | 'UK')}
-            className="w-full px-2.5 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-xs bg-white font-bold text-slate-800"
           >
             <option value="CA">Canada (CA)</option>
             <option value="US">USA (US)</option>
             <option value="UK">UK (UK)</option>
-          </select>
+          </Select>
         </div>
       </div>
 
@@ -145,12 +147,12 @@ export default function EditDriverForm({
           </label>
           <div className="relative">
             <Building2 className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
+            <Input
               type="text"
               value={contractorCompany}
               onChange={(e) => setContractorCompany(e.target.value)}
               placeholder="e.g. Bilkul Towing & Recovery Inc."
-              className="w-full pl-8 pr-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-xs bg-white"
+              className="pl-8"
             />
           </div>
         </div>
@@ -171,12 +173,12 @@ export default function EditDriverForm({
           <label className="font-semibold text-slate-700 block mb-1 text-xs">Assigned Rig / Van</label>
           <div className="relative">
             <Truck className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
+            <Input
               type="text"
               value={assignedVehicle}
               onChange={(e) => setAssignedVehicle(e.target.value)}
               placeholder="e.g. Nissan NV 3500 HD - Unit #04"
-              className="w-full pl-8 pr-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-xs bg-white"
+              className="pl-8"
             />
           </div>
         </div>
@@ -202,7 +204,7 @@ export default function EditDriverForm({
           className="!py-2 !text-xs !rounded-xl"
         />
         {coords && (
-          <p className="text-[11px] font-mono text-emerald-600 mt-1">
+          <p className="text-xs font-mono text-emerald-600 mt-1">
             ✓ Coordinates mapped: {coords.lat.toFixed(4)}, {coords.lng.toFixed(4)}
           </p>
         )}
@@ -215,11 +217,11 @@ export default function EditDriverForm({
             <label className="font-semibold text-slate-700 block mb-1 text-xs">Working Days</label>
             <div className="relative">
               <Calendar className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
+              <Input
                 type="text"
                 value={workingDays}
                 onChange={(e) => setWorkingDays(e.target.value)}
-                className="w-full pl-8 pr-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-xs bg-white"
+                className="pl-8"
               />
             </div>
           </div>
@@ -227,11 +229,11 @@ export default function EditDriverForm({
             <label className="font-semibold text-slate-700 block mb-1 text-xs">Working Hours</label>
             <div className="relative">
               <Clock className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
+              <Input
                 type="text"
                 value={workingHours}
                 onChange={(e) => setWorkingHours(e.target.value)}
-                className="w-full pl-8 pr-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-xs bg-white"
+                className="pl-8"
               />
             </div>
           </div>
@@ -240,18 +242,17 @@ export default function EditDriverForm({
 
       {/* Form Action Buttons */}
       <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
-        <button
+        <Button
           type="button"
           onClick={onCancel}
           disabled={isSubmitting}
-          className="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
         >
           Cancel
-        </button>
-        <button
+        </Button>
+        <Button
           type="submit"
           disabled={isSubmitting}
-          className="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold transition-colors shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+          variant="primary"
         >
           {isSubmitting ? (
             <>
@@ -264,7 +265,7 @@ export default function EditDriverForm({
               <span>Save Driver</span>
             </>
           )}
-        </button>
+        </Button>
       </div>
     </form>
   );

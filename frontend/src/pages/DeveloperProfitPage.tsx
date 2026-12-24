@@ -2,6 +2,7 @@ import { RefreshCw, CheckCircle2, ShieldCheck, DollarSign } from 'lucide-react';
 import PageHeader from '../components/ui/PageHeader';
 import StatCard from '../components/ui/StatCard';
 import { useDeveloperProfit } from '../hooks/useAccounting';
+import Button from '../components/ui/Button';
 
 export default function DeveloperProfitPage() {
   const { data: profitData, isLoading, refetch } = useDeveloperProfit();
@@ -17,20 +18,19 @@ export default function DeveloperProfitPage() {
         title="Developer IT Platform Royalties"
         subtitle="Contractual platform dispatch fees (CA$1.50 CA / $1.00 US / £1.00 UK per completed job)"
         actions={
-          <button
+          <Button
             type="button"
             onClick={() => refetch()}
-            className="btn-secondary px-3 py-2 cursor-pointer flex items-center gap-2 text-xs font-bold"
             title="Refresh developer royalties"
           >
             <RefreshCw size={14} className={isLoading ? 'animate-spin' : ''} />
             <span>Refresh</span>
-          </button>
+          </Button>
         }
       />
 
       {/* KPI Overview Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <StatCard
           title="Total Completed Dispatches"
           value={isLoading ? '...' : totalDispatches.toLocaleString()}
@@ -99,7 +99,7 @@ export default function DeveloperProfitPage() {
           },
         ].map((item) => (
           <div key={item.region} className="card p-5 bg-white border border-slate-200 rounded-xl shadow-2xs space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2.5">
                 <span className="text-2xl">{item.flag}</span>
                 <div>
@@ -107,7 +107,7 @@ export default function DeveloperProfitPage() {
                   <p className="text-xs text-slate-500 font-medium">Currency: {item.currency}</p>
                 </div>
               </div>
-              <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">
+              <span className="whitespace-nowrap px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">
                 {item.rate} / job
               </span>
             </div>

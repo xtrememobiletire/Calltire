@@ -1,30 +1,34 @@
-import { formatMoney } from '../utils/displayFormatters';
-import { useState } from 'react';
-import {
-  DollarSign,
-  TrendingUp,
-  Receipt,
-  Plus,
-  Calendar,
-  Search,
-  RefreshCw,
-  Landmark,
-  FileText,
-  Printer,
-} from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { Plus, RefreshCw, Search } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import PageHeader from '../components/ui/PageHeader';
-import StatCard from '../components/ui/StatCard';
+import Tabs from '../components/ui/Tabs';
+import { FigureStrip, RegionFigures } from '../components/accounting/AccountingFigures';
 import ReconciliationTable from '../components/accounting/ReconciliationTable';
 import ExpenseStatingModal from '../components/accounting/ExpenseStatingModal';
 import InvoicePdfModal from '../components/invoices/InvoicePdfModal';
+import InvoiceTable from '../components/invoices/InvoiceTable';
+import { ListMessage, ListSkeleton } from '../components/invoices/ListState';
+import { formatCents, plural } from '../components/invoices/invoiceDisplay';
+import { REGIONS } from '../constants/regions';
 import { useAccountingSummary, useReconciliationJobs } from '../hooks/useAccounting';
 import { useTenant } from '../context/TenantContext';
-import { formatCurrency, centsToDollars } from '../utils/currency';
 import { accountingService, type JobReconciliationRecord } from '../services/accountingService';
+import { cn } from '../utils/cn';
+import Button from '../components/ui/Button';
+import Input from '../components/ui/Input';
+import Select from '../components/ui/Select';
+
+const PERIODS = [
+  { key: 'all', label: 'All time' },
+  { key: 'yesterday', label: 'Yesterday' },
+  { key: '3days', label: 'Last 3 days' },
+  { key: '7days', label: 'Last 7 days' },
+  { key: 'month', label: 'This month' },
+];
 
 export default function Accounting() {
-  const { country, currencySymbol } = useTenant();
+  const { region: tenantRegion } = useTenant();
 
   // Navigation tab
   const [accountingTab, setAccountingTab] = useState<'reconciliation' | 'invoices'>('reconciliation');
@@ -45,6 +49,8 @@ export default function Accounting() {
   const {
     data: summaryData,
     isLoading: isSummaryLoading,
+    isError: isSummaryError,
+    isPlaceholderData: isSummaryStale,
     refetch: refetchSummary,
   } = useAccountingSummary({
     countryCode: selectedCountry,
@@ -54,6 +60,8 @@ export default function Accounting() {
   const {
     data: invoices = [],
     isLoading: isInvoicesLoading,
+    isError: isInvoicesError,
+    isPlaceholderData: isInvoicesStale,
     refetch: refetchInvoices,
   } = useQuery({
     queryKey: ['accounting-invoices', selectedCountry],
@@ -63,6 +71,8 @@ export default function Accounting() {
   const {
     data: jobsResponse,
     isLoading: isJobsLoading,
+    isError: isJobsError,
+    isPlaceholderData: isJobsStale,
     refetch: refetchJobs,
   } = useReconciliationJobs({
     countryCode: selectedCountry,
@@ -93,16 +103,6 @@ export default function Accounting() {
     refetchJobs();
   };
 
-  const timeFilterPresets = [
-    { key: 'all', label: 'All Time' },
-    { key: 'yesterday', label: 'Yesterday' },
-    { key: '3days', label: 'Last 3 Days' },
-    { key: '7days', label: '1 Week' },
-    { key: 'month', label: 'Monthly' },
-  ];
-
-  const regionName = country === 'CA' ? 'Canada' : country === 'US' ? 'United States' : 'United Kingdom';
-
   const filteredInvoices = invoices.filter((inv) => {
     if (!search.trim()) return true;
     const q = search.toLowerCase();
@@ -117,386 +117,205 @@ export default function Accounting() {
   const totalPaidCents = invoices.filter(i => i.status === 'PAID').reduce((s, inv) => s + (inv.totalCents || 0), 0);
   const totalOutstandingCents = invoices.filter(i => i.status !== 'PAID').reduce((s, inv) => s + (inv.totalCents || 0), 0);
 
+  const isJobsTab = accountingTab === 'reconciliation';
+  const isAllRegions = selectedCountry === 'ALL';
+  // Without a region the invoice list falls back to the region chosen in the top bar.
+  const invoiceRegion = isAllRegions ? tenantRegion : REGIONS[selectedCountry];
+  const region = isJobsTab && !isAllRegions ? REGIONS[selectedCountry] : invoiceRegion;
+  const jobCount = jobsResponse?.pagination.total;
+
   return (
-    <div className="space-y-6">
-      {/* Top Header */}
+    <div>
       <PageHeader
-        title={accountingTab === 'reconciliation' ? 'Reconciliation Ledger' : 'Invoices'}
-        subtitle={selectedCountry === 'ALL' ? 'Global Multi-Region (CAD / USD / GBP)' : `${regionName} (${currencySymbol})`}
+        title="Accounting"
+        subtitle={
+          isJobsTab && isAllRegions
+            ? 'All regions, each in its own currency'
+            : `${region.name}, amounts in ${region.currency}`
+        }
         actions={
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
+          <div className="flex flex-wrap items-center gap-2">
+            <Select
+              aria-label="Region"
+              value={selectedCountry}
+              onChange={(e) => setSelectedCountry(e.target.value as typeof selectedCountry)}
+              className="w-40"
+            >
+              <option value="ALL">All regions</option>
+              {Object.values(REGIONS).map(({ code, name }) => (
+                <option key={code} value={code}>
+                  {name}
+                </option>
+              ))}
+            </Select>
+            {isJobsTab && (
+              <Select
+                aria-label="Period in which the job was created"
+                title="Period in which the job was created"
+                value={timeframe}
+                onChange={(e) => setTimeframe(e.target.value)}
+                className="w-36"
+              >
+                {PERIODS.map(({ key, label }) => (
+                  <option key={key} value={key}>
+                    {label}
+                  </option>
+                ))}
+              </Select>
+            )}
+            <Button
               onClick={() => {
                 handleRefresh();
                 refetchInvoices();
               }}
-              className="btn-secondary px-2.5 py-2 cursor-pointer"
-              title="Refresh ledger data"
+              title="Refresh figures and lists"
+              aria-label="Refresh figures and lists"
+              className="w-9 px-0 max-sm:min-h-11 max-sm:w-11"
             >
-              <RefreshCw size={14} className={isSummaryLoading || isJobsLoading || isInvoicesLoading ? 'animate-spin' : ''} />
-            </button>
-
-            {accountingTab === 'reconciliation' && (
-              <button
-                type="button"
-                onClick={handleOpenNewExpense}
-                className="btn-primary inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <Plus size={14} />
-                <span>Add Expense</span>
-              </button>
+              <RefreshCw
+                size={16}
+                className={isSummaryLoading || isJobsLoading || isInvoicesLoading ? 'animate-spin' : ''}
+              />
+            </Button>
+            {isJobsTab && (
+              <Button onClick={handleOpenNewExpense} variant="primary" className="max-sm:min-h-11">
+                <Plus size={16} />
+                <span>Add costs</span>
+              </Button>
             )}
           </div>
         }
       />
 
-      {/* Country Region Tabs - Mobile Scroll-X (Never Wraps) */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar whitespace-nowrap py-1">
-        {[
-          { code: 'ALL', label: 'All Regions', flag: '🌐' },
-          { code: 'CA', label: 'Canada', flag: '🇨🇦' },
-          { code: 'UK', label: 'United Kingdom', flag: '🇬🇧' },
-          { code: 'US', label: 'United States', flag: '🇺🇸' },
-        ].map((tab) => {
-          const isActive = selectedCountry === tab.code;
-          return (
-            <button
-              key={tab.code}
-              type="button"
-              onClick={() => setSelectedCountry(tab.code as any)}
-              className={`py-2 px-4 rounded-xl text-xs font-bold transition flex items-center gap-2 shrink-0 cursor-pointer ${
-                isActive
-                  ? 'bg-slate-900 text-white shadow-xs'
-                  : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 hover:text-slate-900'
-              }`}
-            >
-              <span>{tab.flag}</span>
-              <span>{tab.label}</span>
-              {isActive && (
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse ml-0.5" />
-              )}
-            </button>
-          );
-        })}
-      </div>
+      <div className="space-y-6">
+        {!isJobsTab ? (
+          <FigureStrip
+            isLoading={isInvoicesLoading || isInvoicesStale}
+            isError={isInvoicesError}
+            figures={[
+              {
+                label: 'Invoiced',
+                value: formatCents(totalInvoicedCents, invoiceRegion.symbol),
+                note: `Newest ${plural(invoices.length, 'invoice')} in ${invoiceRegion.name}`,
+              },
+              {
+                label: 'Fully paid',
+                value: formatCents(totalPaidCents, invoiceRegion.symbol),
+                note: 'Of these, invoices marked paid',
+              },
+              {
+                label: 'Not fully paid',
+                value: formatCents(totalOutstandingCents, invoiceRegion.symbol),
+                note: 'Full invoice totals, part payments not taken off',
+              },
+            ]}
+          />
+        ) : isAllRegions ? (
+          <RegionFigures byCurrency={summaryData?.byCurrency} isLoading={isSummaryLoading || isSummaryStale} />
+        ) : (
+          <FigureStrip
+            isLoading={isSummaryLoading || isSummaryStale}
+            isError={isSummaryError && !summaryData}
+            figures={[
+              {
+                label: 'Revenue',
+                value: formatCents(grossRevenue, region.symbol),
+                note: `${plural(metrics?.completedJobs ?? 0, 'completed job')}, tax included`,
+              },
+              {
+                label: 'Direct costs',
+                value: formatCents(directCosts, region.symbol),
+                note: 'Tires and materials, driver fees, other job costs',
+              },
+              {
+                label: 'Profit',
+                value: formatCents(netProfit, region.symbol),
+                note: 'Revenue minus direct costs',
+                isLoss: netProfit < 0,
+              },
+              {
+                label: 'Margin',
+                value: `${averageMargin.toFixed(1)}%`,
+                note: 'Profit as a share of revenue. Target: above 50%',
+                isLoss: averageMargin < 0,
+              },
+            ]}
+          />
+        )}
 
-      {/* Navigation Tabs */}
-      <div className="flex border-b border-slate-200">
-        <button
-          type="button"
-          onClick={() => setAccountingTab('reconciliation')}
-          className={`py-2.5 px-4 font-bold text-xs border-b-2 flex items-center gap-2 transition cursor-pointer ${
-            accountingTab === 'reconciliation'
-              ? 'border-emerald-600 text-emerald-700'
-              : 'border-transparent text-slate-500 hover:text-slate-800'
-          }`}
-        >
-          <TrendingUp className="w-4 h-4" />
-          <span>Reconciliation</span>
-        </button>
+        <div className="overflow-clip rounded-xl border border-slate-200 bg-white">
+          <Tabs
+            items={[
+              { id: 'reconciliation', label: 'Completed jobs', count: isJobsStale ? undefined : jobCount },
+              { id: 'invoices', label: 'Invoices', count: isInvoicesStale || isInvoicesLoading ? undefined : invoices.length },
+            ]}
+            value={accountingTab}
+            onChange={setAccountingTab}
+          />
 
-        <button
-          type="button"
-          onClick={() => setAccountingTab('invoices')}
-          className={`py-2.5 px-4 font-bold text-xs border-b-2 flex items-center gap-2 transition cursor-pointer ${
-            accountingTab === 'invoices'
-              ? 'border-emerald-600 text-emerald-700'
-              : 'border-transparent text-slate-500 hover:text-slate-800'
-          }`}
-        >
-          <FileText className="w-4 h-4" />
-          <span>Invoices</span>
-          {invoices.length > 0 && (
-            <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-slate-100 text-slate-700">
-              {invoices.length}
-            </span>
-          )}
-        </button>
-      </div>
-
-      {accountingTab === 'reconciliation' ? (
-        <>
-          {/* KPI Cards Grid */}
-          {selectedCountry === 'ALL' && summaryData?.byCurrency ? (
-            <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-5 my-5">
-              {(
-                [
-                  { key: 'CAD', label: 'Canada', flag: '🇨🇦', symbol: 'CA$', data: summaryData.byCurrency.CAD },
-                  { key: 'USD', label: 'United States', flag: '🇺🇸', symbol: '$', data: summaryData.byCurrency.USD },
-                  { key: 'GBP', label: 'United Kingdom', flag: '🇬🇧', symbol: '£', data: summaryData.byCurrency.GBP },
-                ] as const
-              ).map((cur) => (
-                <div key={cur.key} className="card p-4 space-y-3 bg-white border border-slate-200 shadow-2xs rounded-xl">
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xl">{cur.flag}</span>
-                      <div>
-                        <h4 className="font-bold text-sm text-slate-900">{cur.label}</h4>
-                        <p className="text-[11px] text-slate-500 font-medium">
-                          {cur.key} • {cur.data?.completedJobs ?? 0} completed jobs
-                        </p>
-                      </div>
-                    </div>
-                    <span
-                      className={`text-xs font-bold px-2 py-0.5 rounded-full ${
-                        (cur.data?.averageMarginPercent ?? 0) >= 50
-                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                          : 'bg-amber-50 text-amber-700 border border-amber-200'
-                      }`}
-                    >
-                      {cur.data?.formatted?.averageMargin ?? '0%'}
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1 text-center">
-                    <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
-                      <p className="text-[10px] uppercase font-bold text-slate-500 tracking-wider">Revenue</p>
-                      <p className="text-sm sm:text-base font-extrabold text-slate-900 tabular-nums truncate mt-0.5">
-                        {cur.data?.metrics ? formatMoney(cur.data.metrics.grossRevenueDollars, cur.key as any) : (cur.data?.formatted?.grossRevenue ?? '$0.00')}
-                      </p>
-                    </div>
-                    <div className="bg-rose-50/60 p-2.5 rounded-xl border border-rose-100">
-                      <p className="text-[10px] uppercase font-bold text-rose-600 tracking-wider">Direct COGS</p>
-                      <p className="text-sm sm:text-base font-extrabold text-rose-700 tabular-nums truncate mt-0.5">
-                        {cur.data?.metrics ? formatMoney(cur.data.metrics.totalDirectCostsDollars, cur.key as any) : (cur.data?.formatted?.totalDirectCosts ?? '$0.00')}
-                      </p>
-                    </div>
-                    <div className="bg-emerald-50/60 p-2.5 rounded-xl border border-emerald-100">
-                      <p className="text-[10px] uppercase font-bold text-emerald-700 tracking-wider">Net Profit</p>
-                      <p className="text-sm sm:text-base font-extrabold text-emerald-700 tabular-nums truncate mt-0.5">
-                        {cur.data?.metrics ? formatMoney(cur.data.metrics.netProfitDollars, cur.key as any) : (cur.data?.formatted?.netProfit ?? '$0.00')}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <StatCard
-                title="Period Gross Revenue"
-                value={formatCurrency(centsToDollars(grossRevenue), currencySymbol)}
-                subtitle={`${metrics?.completedJobs ?? records.length} completed & billed jobs`}
-                subtitleColor="text-slate-500"
-                icon={DollarSign}
-                iconBg="bg-blue-50"
-                iconColor="text-blue-600"
-                isLoading={isSummaryLoading}
-              />
-              <StatCard
-                title="Direct Operating Costs"
-                value={formatCurrency(centsToDollars(directCosts), currencySymbol)}
-                subtitle="Tires, patches, technician labor fees"
-                subtitleColor="text-rose-500"
-                icon={Receipt}
-                iconBg="bg-rose-50"
-                iconColor="text-rose-600"
-                isLoading={isSummaryLoading}
-              />
-              <StatCard
-                title="Net Gross Profit"
-                value={formatCurrency(centsToDollars(netProfit), currencySymbol)}
-                subtitle="Revenue minus direct COGS"
-                subtitleColor="text-emerald-600"
-                icon={TrendingUp}
-                iconBg="bg-emerald-50"
-                iconColor="text-emerald-600"
-                isLoading={isSummaryLoading}
-              />
-              <StatCard
-                title="Average Margin"
-                value={`${averageMargin.toFixed(1)}%`}
-                subtitle="Target: > 50% on mobile roadside"
-                subtitleColor={averageMargin >= 50 ? 'text-emerald-600' : 'text-amber-600'}
-                icon={Landmark}
-                iconBg="bg-amber-50"
-                iconColor="text-amber-600"
-                isLoading={isSummaryLoading}
-              />
-            </div>
-          )}
-
-          {/* Filter Presets & Search */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200 shadow-2xs">
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-              <Calendar size={14} className="text-slate-400 shrink-0 ml-1 mr-1" />
-              {timeFilterPresets.map((preset) => (
-                <button
-                  key={preset.key}
-                  type="button"
-                  onClick={() => setTimeframe(preset.key)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap ${
-                    timeframe === preset.key
-                      ? 'bg-slate-900 text-white shadow-xs'
-                      : 'bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900 border border-slate-200/80'
-                  }`}
-                >
-                  {preset.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="relative min-w-[240px] sm:w-72">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
+          <div className="border-b border-slate-200 px-4 py-3 sm:px-5">
+            <div className="relative lg:max-w-md">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
+              <Input
+                type="search"
+                aria-label={isJobsTab ? 'Search completed jobs' : 'Search invoices'}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search by job #, customer, fleet..."
-                className="input-base pl-8 py-1.5 text-xs w-full"
+                placeholder={isJobsTab ? 'Job, customer, fleet or address' : 'Invoice number, customer or fleet'}
+                className="pl-9"
               />
             </div>
           </div>
 
-          {/* Main Ledger Section */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="font-bold text-sm text-slate-900">
-                  Completed Jobs — Expense Audit
-                </h3>
-                <p className="text-xs text-slate-500">
-                  Click a row to audit expenses and approve technician payouts.
-                </p>
+          {isJobsTab ? (
+            isJobsError && !jobsResponse ? (
+              <ListMessage title="Could not load jobs" text="Check your connection, then try again.">
+                <Button onClick={() => refetchJobs()}>Try again</Button>
+              </ListMessage>
+            ) : (
+              <div aria-busy={isJobsStale} className={cn('transition-opacity', isJobsStale && 'opacity-50')}>
+                <ReconciliationTable records={records} onSelectJob={handleRowSelect} isLoading={isJobsLoading} />
+                {jobCount !== undefined && jobCount > records.length && (
+                  <Footnote>
+                    Only the latest {records.length} of {jobCount} jobs are listed. Search or choose a period to find others.
+                  </Footnote>
+                )}
               </div>
-              <span className="text-xs font-semibold text-slate-500">
-                {records.length} {records.length === 1 ? 'Job' : 'Jobs'} Listed
-              </span>
-            </div>
-
-            <ReconciliationTable
-              records={records}
-              onSelectJob={handleRowSelect}
-              isLoading={isJobsLoading}
-            />
-          </div>
-        </>
-      ) : (
-        /* Invoices Section (FR-5) */
-        <div className="space-y-4">
-          {/* Invoice Summary Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
-              <span className="text-xs text-slate-500 font-semibold block">Total Invoiced</span>
-              <span className="text-lg font-mono font-black text-slate-900 mt-1 block">
-                {formatCurrency(centsToDollars(totalInvoicedCents), currencySymbol)}
-              </span>
-              <span className="text-[11px] text-slate-400">{invoices.length} commercial invoices generated</span>
-            </div>
-
-            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
-              <span className="text-xs text-emerald-600 font-semibold block">Collected / Settled</span>
-              <span className="text-lg font-mono font-black text-emerald-700 mt-1 block">
-                {formatCurrency(centsToDollars(totalPaidCents), currencySymbol)}
-              </span>
-              <span className="text-[11px] text-emerald-600 font-medium">Remitted to company account</span>
-            </div>
-
-            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
-              <span className="text-xs text-rose-600 font-semibold block">Outstanding Receivables (Net-30)</span>
-              <span className="text-lg font-mono font-black text-rose-600 mt-1 block">
-                {formatCurrency(centsToDollars(totalOutstandingCents), currencySymbol)}
-              </span>
-              <span className="text-[11px] text-slate-400">Pending fleet & motorist payment</span>
-            </div>
-          </div>
-
-          {/* Invoices Search */}
-          <div className="flex justify-between items-center bg-white p-3 rounded-xl border border-slate-200">
-            <div className="relative w-72">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search invoice #, customer, fleet..."
-                className="input-base pl-8 py-1.5 text-xs w-full"
-              />
-            </div>
-            <span className="text-xs text-slate-500 font-semibold">
-              {filteredInvoices.length} Invoices Found
-            </span>
-          </div>
-
-          {/* Invoices Table */}
-          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs text-left">
-                <thead className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
-                  <tr>
-                    <th className="py-3 px-4">Invoice #</th>
-                    <th className="py-3 px-4">Issue Date</th>
-                    <th className="py-3 px-4">Due Date</th>
-                    <th className="py-3 px-4">Billed Account</th>
-                    <th className="py-3 px-4 text-right">Total Amount</th>
-                    <th className="py-3 px-4 text-center">Status</th>
-                    <th className="py-3 px-4 text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {filteredInvoices.map((inv) => (
-                    <tr key={inv.id} className="hover:bg-slate-50/80 transition">
-                      <td className="py-3 px-4 font-mono font-bold text-red-600">
-                        {inv.invoiceNumber}
-                      </td>
-                      <td className="py-3 px-4 text-slate-600">
-                        {new Date(inv.issueDate).toLocaleDateString()}
-                      </td>
-                      <td className="py-3 px-4 text-slate-500">
-                        {new Date(inv.dueDate).toLocaleDateString()}
-                      </td>
-                      <td className="py-3 px-4">
-                        <span className="font-semibold text-slate-800 block">
-                          {inv.fleet?.name || inv.customer?.fullName || 'Motorist Client'}
-                        </span>
-                        {inv.fleet && (
-                          <span className="text-[10px] text-slate-400 font-mono">Commercial Account</span>
-                        )}
-                      </td>
-                      <td className="py-3 px-4 font-mono font-bold text-slate-900 text-right">
-                        {formatCurrency(centsToDollars(inv.totalCents), currencySymbol)}
-                      </td>
-                      <td className="py-3 px-4 text-center">
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                            inv.status === 'PAID'
-                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                              : inv.status === 'OVERDUE'
-                              ? 'bg-rose-50 text-rose-700 border border-rose-200'
-                              : 'bg-amber-50 text-amber-700 border border-amber-200'
-                          }`}
-                        >
-                          {inv.status}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 text-right">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedInvoiceId(inv.id)}
-                          className="btn-secondary py-1 px-2.5 text-[11px] inline-flex items-center gap-1.5 text-slate-800 hover:bg-slate-100"
-                        >
-                          <Printer className="w-3 h-3 text-red-600" />
-                          <span>View PDF</span>
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                  {filteredInvoices.length === 0 && (
-                    <tr>
-                      <td colSpan={7} className="py-8 text-center text-slate-400">
-                        No commercial invoices recorded. Invoices are generated with 1-click on completed jobs.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
+            )
+          ) : isInvoicesLoading ? (
+            <ListSkeleton label="Loading invoices" />
+          ) : isInvoicesError ? (
+            <ListMessage title="Could not load invoices" text="Check your connection, then try again.">
+              <Button onClick={() => refetchInvoices()}>Try again</Button>
+            </ListMessage>
+          ) : (
+            <>
+              {filteredInvoices.length === 0 ? (
+                <ListMessage
+                  title="No invoices found"
+                  text={search.trim() ? 'Try another search.' : 'Invoices are created from completed jobs or on the Invoices page.'}
+                />
+              ) : (
+                <InvoiceTable
+                  invoices={filteredInvoices}
+                  clientOf={(inv) => inv.fleet?.name || inv.customer?.fullName || 'No client recorded'}
+                  noteOf={(inv) => (inv.fleet ? 'Fleet' : '')}
+                  amountLabel="Invoice total"
+                  amountOf={(inv) => inv.totalCents}
+                  onOpen={(inv) => setSelectedInvoiceId(inv.id)}
+                  isStale={isInvoicesStale}
+                />
+              )}
+              {isAllRegions && (
+                <Footnote>
+                  Only invoices from {tenantRegion.name} are listed here. Choose a region above to see the others.
+                </Footnote>
+              )}
+            </>
+          )}
         </div>
-      )}
+      </div>
 
-      {/* Expense Stating Modal */}
       {isExpenseOpen && (
         <ExpenseStatingModal
           isOpen={isExpenseOpen}
@@ -509,7 +328,6 @@ export default function Accounting() {
         />
       )}
 
-      {/* Invoice PDF Modal (FR-5) */}
       {selectedInvoiceId && (
         <InvoicePdfModal
           isOpen={!!selectedInvoiceId}
@@ -524,4 +342,8 @@ export default function Accounting() {
       )}
     </div>
   );
+}
+
+function Footnote({ children }: { children: ReactNode }) {
+  return <p className="border-t border-slate-200 px-4 py-3 text-xs text-slate-500 sm:px-5">{children}</p>;
 }

@@ -1,26 +1,25 @@
 import React, { useState, useMemo, useRef } from 'react';
-import { 
-  Building2, 
-  Truck, 
-  User, 
-  MapPin, 
-  FileText, 
-  CheckCircle2, 
-  AlertTriangle,
-  ArrowRight,
-  RotateCcw,
-  Clock,
-  Wrench,
-  Navigation,
-  UserCheck,
-  DollarSign
-} from 'lucide-react';
 import PageHeader from '../components/ui/PageHeader';
-import AddressAutocompleteInput, { type GeocodeLocation } from '../components/common/AddressAutocompleteInput';
 import MultiServiceSelector, { type SelectedServiceItem } from '../components/common/MultiServiceSelector';
-import { ArrivalWindowSelector, type ArrivalWindowData } from '../components/common/ArrivalWindowSelector';
+import type { ArrivalWindowData } from '../components/common/ArrivalWindowSelector';
 import CountrySiloSelector from '../components/common/CountrySiloSelector';
-import PhoneInputField from '../components/common/PhoneInputField';
+import {
+  FleetAccountFields,
+  FleetDriverFields,
+  FleetVehicleFields,
+} from '../components/pages/inbound/FleetIntakeFields';
+import {
+  AddressFields,
+  ArrivalFields,
+  DepositFields,
+  Field,
+  FieldGrid,
+  FormFooter,
+  FormSection,
+  SubmitShortcut,
+  TireSizeField,
+} from '../components/pages/inbound/IntakeFields';
+import { REGIONS } from '../constants/regions';
 import { useTenant } from '../context/TenantContext';
 import { fleetService, type FleetDriverItem } from '../services/fleetService';
 import { jobService } from '../services/jobService';
@@ -30,6 +29,8 @@ import { toast } from 'sonner';
 import { Link } from 'react-router-dom';
 import { formatAsYouType, validateAndNormalizePhone } from '../utils/phone';
 import { resolveTimezoneFromCoords } from '../utils/date';
+import Button from '../components/ui/Button';
+import Textarea from '../components/ui/Textarea';
 
 const COMMON_COMMERCIAL_TIRE_SIZES = ['11R22.5', '295/75R22.5', '275/65R18', '225/65R17'];
 
@@ -37,9 +38,9 @@ export default function FleetInbound() {
   const { country: tenantCountry } = useTenant();
   const formRef = useRef<HTMLFormElement>(null);
 
-  // 1. Regional Country Silo
+  // 1. Region (CA / US / UK)
   const [formCountry, setFormCountry] = useState<'CA' | 'US' | 'UK'>((tenantCountry as any) || 'CA');
-  const currencySymbol = formCountry === 'US' ? '$' : formCountry === 'UK' ? '£' : '$';
+  const currencySymbol = REGIONS[formCountry].symbol;
   const taxRate = formCountry === 'CA' ? 0.13 : formCountry === 'UK' ? 0.20 : 0.08;
 
   // 2. Fetch Fleets for current region
@@ -223,26 +224,26 @@ export default function FleetInbound() {
     if (e) e.preventDefault();
 
     if (!selectedFleetId && !(isTrialRun && prospectCompanyName.trim())) {
-      toast.error('Please select a commercial fleet account or enter a Prospect Company Name for the Trial Run');
+      toast.error('Choose a fleet account, or tick "Free trial job" and enter the company name');
       return;
     }
     if (!serviceAddress) {
-      toast.error('Breakdown service address is required');
+      toast.error('Enter the breakdown address');
       return;
     }
     if (!driverName || !driverPhone) {
-      toast.error('Fleet driver / operator name and contact phone are required');
+      toast.error("Enter the driver's name and phone number");
       return;
     }
 
     const phoneValidation = validateAndNormalizePhone(driverPhone, formCountry);
     if (!phoneValidation.isValid) {
-      toast.error(phoneValidation.error || 'Please enter a valid driver phone number');
+      toast.error(phoneValidation.error || 'Enter a valid phone number for the driver');
       return;
     }
 
     if (serviceItems.length === 0) {
-      toast.error('Please add at least one commercial service item');
+      toast.error('Add at least one service');
       return;
     }
 
@@ -306,9 +307,9 @@ export default function FleetInbound() {
       });
 
       setLastCreatedJob(created);
-      toast.success('Commercial fleet job ticket dispatched successfully');
+      toast.success('Fleet job created');
     } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Failed to dispatch fleet ticket');
+      toast.error(err.response?.data?.message || 'Could not create the fleet job. Try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -341,338 +342,92 @@ export default function FleetInbound() {
     },
   });
 
-  const subtotalCents = serviceItems.reduce(
-    (sum, item) => sum + item.unitPriceCents * item.quantity,
-    0
-  );
-  const taxCents = isTaxIncluded ? 0 : Math.round(subtotalCents * taxRate);
-  const totalCents = subtotalCents + taxCents;
-
-  return (
-    <div className="space-y-6 max-w-4xl mx-auto pb-12">
-      <PageHeader
-        title="Commercial Fleet Intake Station"
-        subtitle="Sequential commercial intake: select account, registered driver, breakdown location, and dispatch work order."
-      />
-
-      {lastCreatedJob ? (
-        <div className="bg-white border border-emerald-200 rounded-2xl p-8 shadow-xs text-center space-y-6">
-          <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
-            <CheckCircle2 size={36} />
-          </div>
-          <div>
-            <h2 className="text-xl font-bold text-slate-900">
-              Fleet Ticket Dispatched #{lastCreatedJob.jobCode || 'CONFIRMED'}
-            </h2>
-            <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">
-              Dispatched for <strong className="text-slate-800">{selectedFleet?.name}</strong> at{' '}
-              <span className="font-medium text-slate-800">{serviceAddress}</span>. Billed on NET-30 terms.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-            <button
-              type="button"
-              onClick={handleResetForm}
-              className="px-5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs flex items-center gap-2 cursor-pointer shadow-2xs"
-            >
-              <RotateCcw size={14} />
-              <span>Book Another Fleet Ticket</span>
-            </button>
-            <Link
-              to="/fleet-jobs"
-              className="px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center gap-2 shadow-sm"
-            >
-              <span>View in Fleet Jobs Board</span>
-              <ArrowRight size={14} />
+  if (lastCreatedJob) {
+    return (
+      <div className="mx-auto max-w-3xl">
+        <PageHeader title="Fleet intake" />
+        <section role="status" className="rounded-xl border border-slate-200 bg-white px-4 py-14 text-center">
+          <h2 className="text-[15px] font-semibold leading-6 text-slate-900">
+            Fleet job {lastCreatedJob.jobCode} created
+          </h2>
+          <p className="mx-auto mt-1 max-w-md text-[13px] leading-5 text-slate-600">
+            {[selectedFleet?.name || prospectCompanyName, serviceAddress].filter(Boolean).join(', ')}. Billed on Net 30
+            terms.
+          </p>
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
+            <Button size="lg" onClick={handleResetForm}>
+              New fleet job
+            </Button>
+            <Link to="/fleet-jobs" className="btn-primary btn-lg">
+              Open fleet jobs
             </Link>
           </div>
-        </div>
-      ) : (
-        <form 
-          ref={formRef} 
-          onSubmit={handleSubmit} 
-          className="bg-white border border-slate-200/90 rounded-2xl p-6 sm:p-8 shadow-xs space-y-5"
-        >
-          {/* Step 1: Regional Country Silo */}
-          <CountrySiloSelector
-            country={formCountry}
-            onChange={(c) => {
-              setFormCountry(c);
-              setSelectedFleetId('');
-              setSelectedFleetDriverId('');
-            }}
-            stepNumber={1}
-            subtitle="Cross-Border Intake"
-          />
+        </section>
+      </div>
+    );
+  }
 
-          {/* Step 2: Contracted Commercial Fleet Account */}
-          <div>
-            {/* Low-Code Trial Run Toggle (Works With or Without an Existing Fleet / Lead) */}
-            <div className="flex items-center justify-between p-2.5 rounded-xl bg-amber-50/80 border border-amber-200 mb-2">
-              <div>
-                <span className="text-xs font-bold text-amber-950 block">
-                  🎯 Offer Fleet Trial Service (Feasibility Run)
-                </span>
-                <span className="text-[11px] text-amber-800">
-                  Dispatch a trial job for an existing fleet or a new walk-in prospect (no Lead required)
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  const next = !isTrialRun;
-                  setIsTrialRun(next);
-                  if (next) {
-                    // Default service items to $0.00 Complimentary Trial (editable by dispatcher)
-                    setServiceItems((prev) => prev.map((it) => ({ ...it, unitPriceCents: 0 })));
-                  }
-                }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer border ${
-                  isTrialRun
-                    ? 'bg-amber-500 text-slate-950 border-amber-600 shadow-xs'
-                    : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
-                }`}
-              >
-                {isTrialRun ? '✓ TRIAL RUN ACTIVE ($0 Default)' : 'Enable Trial Run'}
-              </button>
-            </div>
+  return (
+    <div className="mx-auto max-w-3xl">
+      <PageHeader title="Fleet intake" subtitle="Take a fleet call and create the job." />
 
-            {isTrialRun && !selectedFleetId && (
-              <div className="mb-3">
-                <label className="block text-xs font-bold text-amber-900 mb-1">
-                  Prospect Fleet / Company Name (No Fleet Account Required) *
-                </label>
-                <input
-                  type="text"
-                  value={prospectCompanyName}
-                  onChange={(e) => setProspectCompanyName(e.target.value)}
-                  placeholder="e.g. TransCanada Freight Ltd."
-                  className="w-full px-3 py-2 text-xs rounded-xl border-2 border-amber-300 bg-white font-semibold text-slate-900 focus:outline-none focus:border-amber-500"
-                />
-              </div>
-            )}
-
-            <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center justify-between">
-              <span className="flex items-center gap-1.5">
-                <span className="w-4 h-4 rounded-full bg-red-100 text-red-700 text-[10px] font-mono flex items-center justify-center font-bold">2</span>
-                <Building2 className="w-3.5 h-3.5 text-red-600" />
-                <span>Select Contracted Fleet Account {isTrialRun ? '(Optional for Prospect Trial)' : <span className="text-red-500">*</span>}</span>
-              </span>
-              <span className="text-[11px] font-mono text-slate-400">{fleets.length} Accounts in {formCountry}</span>
-            </label>
-            <select
-              value={selectedFleetId}
-              onChange={(e) => handleSelectFleet(e.target.value)}
-              required={!isTrialRun}
-              autoFocus
-              className="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 bg-white text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition-all shadow-2xs"
-            >
-              <option value="">-- Choose Contracted Fleet Account --</option>
-              {fleets.map((f: any) => (
-                <option key={f.id} value={f.id}>
-                  {f.name} {f.fleetCode ? `(${f.fleetCode})` : ''} • {f.vehicles?.length || 0} Units • {f.drivers?.length || 0} Drivers
-                </option>
-              ))}
-            </select>
-
-            {selectedFleet && (
-              <div className="mt-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div>
-                  <span className="text-slate-500">Billing: </span>
-                  <span className="font-bold text-slate-900">{selectedFleet.paymentTerms || 'NET 30 Invoicing'}</span>
-                </div>
-                <div>
-                  <span className="text-slate-500">Hotline: </span>
-                  <span className="font-mono font-bold text-slate-900">{(selectedFleet as any).companyPhone || selectedFleet.phone || 'On file'}</span>
-                </div>
-                <div>
-                  <span className="text-slate-500">Contact: </span>
-                  <span className="font-bold text-slate-900">{selectedFleet.contactPerson || 'Fleet Dispatcher'}</span>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Step 3: Registered Fleet Driver Dropdown */}
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center justify-between">
-              <span className="flex items-center gap-1.5">
-                <span className="w-4 h-4 rounded-full bg-slate-100 text-slate-700 text-[10px] font-mono flex items-center justify-center font-bold">3</span>
-                <UserCheck className="w-3.5 h-3.5 text-blue-600" />
-                <span>Registered Fleet Driver (Auto-Fill)</span>
-              </span>
-              <span className="text-[11px] font-mono text-slate-400">
-                {registeredFleetDrivers.length} Registered Drivers
-              </span>
-            </label>
-            <select
-              value={selectedFleetDriverId}
-              onChange={(e) => handleSelectFleetDriver(e.target.value)}
-              disabled={!selectedFleetId}
-              className="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 bg-white text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition-all shadow-2xs disabled:bg-slate-100 disabled:text-slate-400"
-            >
-              <option value="">
-                {!selectedFleetId 
-                  ? '-- Select a Fleet Account First --' 
-                  : registeredFleetDrivers.length === 0 
-                    ? '-- No registered drivers found (Enter manually below) --' 
-                    : '-- Choose Registered Driver or Enter Manually Below --'}
-              </option>
-              {registeredFleetDrivers.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.fullName} ({d.phone}) {d.licenseNumber ? `• Lic: ${d.licenseNumber}` : ''}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Step 4: Driver / Operator Name & Requested By */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
-                <span className="w-4 h-4 rounded-full bg-red-100 text-red-700 text-[10px] font-mono flex items-center justify-center font-bold">4</span>
-                <User className="w-3.5 h-3.5 text-slate-400" />
-                <span>Driver / Operator Name <span className="text-red-500">*</span></span>
-              </label>
-              <input
-                type="text"
-                value={driverName}
-                onChange={(e) => setDriverName(e.target.value)}
-                placeholder="e.g. Mike Vance"
-                required
-                className="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition-all shadow-2xs"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
-                <UserCheck className="w-3.5 h-3.5 text-slate-400" />
-                <span>Requested By / Dispatcher</span>
-              </label>
-              <input
-                type="text"
-                value={requestedByName}
-                onChange={(e) => setRequestedByName(e.target.value)}
-                placeholder="e.g. Sarah Connor (Fleet Manager)"
-                className="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition-all shadow-2xs"
-              />
-            </div>
-          </div>
-
-          {/* Step 5: Driver On-Scene Phone */}
-          <PhoneInputField
-            value={driverPhone}
-            onChange={setDriverPhone}
-            countryCode={formCountry}
-            label="Driver On-Scene Phone"
-            stepNumber={5}
-            required
-          />
-
-          {/* Step 6: Commercial Vehicle Unit / Plate */}
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                <span className="w-4 h-4 rounded-full bg-slate-100 text-slate-700 text-[10px] font-mono flex items-center justify-center font-bold">6</span>
-                <Truck className="w-3.5 h-3.5 text-slate-400" />
-                <span>Commercial Vehicle Unit</span>
-              </label>
-              <label className="flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={isManualVehicle}
-                  onChange={(e) => {
-                    setIsManualVehicle(e.target.checked);
-                    if (e.target.checked) setSelectedVehicleId('');
-                  }}
-                  className="w-3.5 h-3.5 rounded text-red-600 focus:ring-red-500 border-slate-300"
-                />
-                <span>Unlisted / Rental Unit</span>
-              </label>
-            </div>
-
-            {!isManualVehicle ? (
-              <select
-                value={selectedVehicleId}
-                onChange={(e) => handleSelectVehicle(e.target.value)}
-                disabled={!selectedFleetId}
-                className="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 bg-white text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition-all shadow-2xs disabled:bg-slate-100"
-              >
-                <option value="">-- Choose Unit from Fleet Registry --</option>
-                {fleetVehicles.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.unitNumber ? `Unit #${v.unitNumber} • ` : ''}{v.year} {v.make} {v.model} • Plate: {v.licensePlate || 'N/A'} • {v.tireSize || '11R22.5'}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <div className="grid grid-cols-2 gap-3">
-                <input
-                  type="text"
-                  value={unitNumber}
-                  onChange={(e) => setUnitNumber(e.target.value)}
-                  placeholder="Unit # (e.g. TRK-402)"
-                  className="px-4 py-2 text-xs rounded-xl border border-slate-200 text-slate-900"
-                />
-                <input
-                  type="text"
-                  value={licensePlate}
-                  onChange={(e) => setLicensePlate(e.target.value.toUpperCase())}
-                  placeholder="Plate (e.g. 9812-FL)"
-                  className="px-4 py-2 text-xs rounded-xl border border-slate-200 font-mono uppercase text-slate-900"
-                />
-              </div>
-            )}
-          </div>
-
-          {/* Step 7: Commercial Tire Size */}
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                <span className="w-4 h-4 rounded-full bg-slate-100 text-slate-700 text-[10px] font-mono flex items-center justify-center font-bold">7</span>
-                <Wrench className="w-3.5 h-3.5 text-slate-400" />
-                <span>Commercial Tire Size / Specs</span>
-              </label>
-              <div className="flex items-center gap-1">
-                {COMMON_COMMERCIAL_TIRE_SIZES.map((sz) => (
-                  <button
-                    key={sz}
-                    type="button"
-                    onClick={() => setTireSize(sz)}
-                    className={`px-1.5 py-0.5 text-[10px] font-mono rounded border transition ${
-                      tireSize === sz
-                        ? 'bg-red-50 border-red-300 text-red-700 font-bold'
-                        : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
-                    }`}
-                  >
-                    {sz}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <input
-              type="text"
-              value={tireSize}
-              onChange={(e) => setTireSize(e.target.value)}
-              placeholder="e.g. 11R22.5 or 295/75R22.5"
-              className="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 font-mono text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition-all shadow-2xs"
+      <form
+        ref={formRef}
+        onSubmit={handleSubmit}
+        className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5"
+      >
+        <div className="divide-y divide-slate-200">
+          <FormSection title="Fleet account">
+            <CountrySiloSelector
+              country={formCountry}
+              onChange={(c) => {
+                setFormCountry(c);
+                setSelectedFleetId('');
+                setSelectedFleetDriverId('');
+              }}
             />
-          </div>
+            <FleetAccountFields
+              fleets={fleets}
+              selectedFleet={selectedFleet}
+              selectedFleetId={selectedFleetId}
+              onSelectFleet={handleSelectFleet}
+              isTrialRun={isTrialRun}
+              onTrialRunChange={(isTrial) => {
+                setIsTrialRun(isTrial);
+                if (isTrial) {
+                  // A trial starts free of charge. The dispatcher can still edit the prices.
+                  setServiceItems((prev) => prev.map((it) => ({ ...it, unitPriceCents: 0 })));
+                }
+              }}
+              prospectCompanyName={prospectCompanyName}
+              onProspectCompanyNameChange={setProspectCompanyName}
+            />
+          </FormSection>
 
-          {/* Step 8: Breakdown Location */}
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center justify-between">
-              <span className="flex items-center gap-1.5">
-                <span className="w-4 h-4 rounded-full bg-red-100 text-red-700 text-[10px] font-mono flex items-center justify-center font-bold">8</span>
-                <MapPin className="w-3.5 h-3.5 text-red-600" />
-                <span>Breakdown Location / Yard Address <span className="text-red-500">*</span></span>
-              </span>
-              <span className="text-[10px] text-slate-400 font-mono">Mapbox Places ({formCountry})</span>
-            </label>
-            <AddressAutocompleteInput
-              value={serviceAddress}
-              onChange={setServiceAddress}
-              onSelectLocation={(loc: GeocodeLocation) => {
+          <FormSection title="Driver at the vehicle">
+            <FleetDriverFields
+              countryCode={formCountry}
+              hasFleet={Boolean(selectedFleetId)}
+              drivers={registeredFleetDrivers}
+              selectedDriverId={selectedFleetDriverId}
+              onSelectDriver={handleSelectFleetDriver}
+              name={driverName}
+              onNameChange={setDriverName}
+              phone={driverPhone}
+              onPhoneChange={setDriverPhone}
+              requestedBy={requestedByName}
+              onRequestedByChange={setRequestedByName}
+            />
+          </FormSection>
+
+          <FormSection title="Location">
+            <AddressFields
+              label="Breakdown or yard address"
+              countryCode={formCountry}
+              placeholder="Yard, dock, or highway and mile marker"
+              address={serviceAddress}
+              onAddressChange={setServiceAddress}
+              onSelectLocation={(loc) => {
                 setServiceAddress(loc.address);
                 setServiceCoords({
                   latitude: loc.latitude,
@@ -680,39 +435,37 @@ export default function FleetInbound() {
                   timezone: loc.timezone,
                 });
               }}
-              countryCode={formCountry}
-              placeholder={`Enter yard, dock, highway mile marker in ${formCountry}...`}
-              className="w-full"
-              required
+              coords={serviceCoords}
+              notes={addressNotes}
+              onNotesChange={setAddressNotes}
+              notesPlaceholder="e.g. Loading dock 14, gate code 4492"
             />
-            {serviceCoords.latitude && serviceCoords.longitude && (
-              <div className="mt-1 flex items-center gap-1 text-[11px] font-mono text-emerald-700">
-                <Navigation className="w-3 h-3 text-emerald-600" />
-                <span>GPS Coordinates locked: {serviceCoords.latitude.toFixed(4)}, {serviceCoords.longitude.toFixed(4)}</span>
-              </div>
-            )}
-            <div className="mt-2">
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                Address Notes / Landmarks / Gate Code / Dock #
-              </label>
-              <input
-                type="text"
-                value={addressNotes}
-                onChange={(e) => setAddressNotes(e.target.value)}
-                placeholder="e.g. Loading dock #14, gate code 4492, driver in tractor"
-                className="w-full px-3 py-1.5 text-xs rounded-xl border border-slate-200 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition-all shadow-2xs"
-              />
-            </div>
-          </div>
+          </FormSection>
 
-          {/* Step 9: Commercial Work Order Services */}
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
-              <span className="w-4 h-4 rounded-full bg-slate-100 text-slate-700 text-[10px] font-mono flex items-center justify-center font-bold">9</span>
-              <Wrench className="w-3.5 h-3.5 text-red-600" />
-              <span>Commercial Services & Fleet Work Order</span>
-            </label>
+          <FormSection title="Vehicle">
+            <FieldGrid>
+              <FleetVehicleFields
+                hasFleet={Boolean(selectedFleetId)}
+                vehicles={fleetVehicles}
+                selectedVehicleId={selectedVehicleId}
+                onSelectVehicle={handleSelectVehicle}
+                isManual={isManualVehicle}
+                onManualChange={(isManual) => {
+                  setIsManualVehicle(isManual);
+                  if (isManual) setSelectedVehicleId('');
+                }}
+                unitNumber={unitNumber}
+                onUnitNumberChange={setUnitNumber}
+                licensePlate={licensePlate}
+                onLicensePlateChange={setLicensePlate}
+              />
+              <TireSizeField value={tireSize} onChange={setTireSize} commonSizes={COMMON_COMMERCIAL_TIRE_SIZES} />
+            </FieldGrid>
+          </FormSection>
+
+          <FormSection title="Services">
             <MultiServiceSelector
+              title=""
               countryCode={formCountry}
               currencySymbol={currencySymbol}
               taxRate={taxRate}
@@ -731,177 +484,57 @@ export default function FleetInbound() {
                 );
               }}
             />
-          </div>
+          </FormSection>
 
-          {/* Step 10: Arrival Timing & Service Window ("Between Time") */}
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center justify-between">
-              <span className="flex items-center gap-1.5">
-                <span className="w-4 h-4 rounded-full bg-slate-100 text-slate-700 text-[10px] font-mono flex items-center justify-center font-bold">10</span>
-                <Clock className="w-3.5 h-3.5 text-blue-600" />
-                <span>Arrival Timing & Service Window ("Between Time")</span>
-              </span>
-              <span className="text-[11px] font-mono text-blue-600 font-bold">{arrivalWindow.displayLabel || 'Default ~30m'}</span>
-            </label>
-            <ArrivalWindowSelector
-              value={arrivalWindow}
+          <FormSection title="Arrival">
+            <ArrivalFields
+              arrivalWindow={arrivalWindow}
+              onArrivalWindowChange={setArrivalWindow}
+              urgency={urgency}
+              onUrgencyChange={setUrgency}
               timezone={serviceCoords.timezone}
               countryCode={formCountry}
-              onChange={(data) => {
-                setArrivalWindow(data);
-                if (data.mode === 'ETA') {
-                  setUrgency('URGENT');
-                } else if (data.mode === 'WINDOW' && urgency === 'URGENT') {
-                  const isFutureDate = data.appointmentDate && new Date(data.appointmentDate).toDateString() !== new Date().toDateString();
-                  setUrgency(isFutureDate ? 'FUTURE' : 'STANDARD');
-                }
-              }}
             />
-          </div>
+          </FormSection>
 
-          {/* Step 11: Dispatch Urgency Priority */}
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center justify-between">
-              <span className="flex items-center gap-1.5">
-                <span className="w-4 h-4 rounded-full bg-slate-100 text-slate-700 text-[10px] font-mono flex items-center justify-center font-bold">11</span>
-                <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
-                <span>Fleet Urgency Level</span>
-              </span>
-              {arrivalWindow.mode !== 'WINDOW' && (
-                <span className="text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-                  Locked to URGENT for Quick ETA
-                </span>
-              )}
-            </label>
-            <div className="grid grid-cols-3 gap-2">
-              {[
-                { id: 'URGENT', label: 'Urgent / Breakdown', desc: 'Highway dead stop', color: 'border-red-500 text-red-700 bg-red-50' },
-                { id: 'STANDARD', label: 'Standard Yard Service', desc: 'Scheduled maintenance', color: 'border-blue-500 text-blue-700 bg-blue-50' },
-                { id: 'FUTURE', label: 'Future Appointment', desc: 'Booked service', color: 'border-purple-500 text-purple-700 bg-purple-50' },
-              ].map((u) => {
-                const isUrgentEta = arrivalWindow.mode !== 'WINDOW';
-                const isDisabled = isUrgentEta && u.id !== 'URGENT';
-                return (
-                  <button
-                    key={u.id}
-                    type="button"
-                    disabled={isDisabled}
-                    onClick={() => !isDisabled && setUrgency(u.id as any)}
-                    title={isDisabled ? 'Quick ETA enforces URGENT priority. Switch to Between Time above for Standard or Future.' : undefined}
-                    className={`p-2.5 rounded-xl border text-left transition ${
-                      isDisabled
-                        ? 'opacity-40 cursor-not-allowed bg-slate-100 text-slate-400 border-slate-200 select-none'
-                        : urgency === u.id
-                          ? `${u.color} font-bold shadow-2xs cursor-pointer`
-                          : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 cursor-pointer'
-                    }`}
-                  >
-                    <div className="text-xs font-bold leading-tight">{u.label}</div>
-                    <div className="text-[10px] text-slate-500 mt-0.5">{u.desc}</div>
-                  </button>
-                );
-              })}
-            </div>
-            {arrivalWindow.mode !== 'WINDOW' && (
-              <p className="text-[11px] text-slate-500 mt-1.5 flex items-center gap-1">
-                <span>Quick ETA is active. For Standard or Future scheduling, switch to</span>
-                <span className="font-semibold text-blue-600">Between Time (Arrival Window)</span>
-                <span>above.</span>
-              </p>
-            )}
-          </div>
+          <FormSection title="Notes">
+            <Field label="PO number and instructions">
+              <Textarea
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="e.g. PO 99482. Driver waits in the tractor at dock 14."
+                rows={2}
+              />
+            </Field>
+          </FormSection>
 
-          {/* Step 12: PO Notes & Yard Instructions */}
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
-              <span className="w-4 h-4 rounded-full bg-slate-100 text-slate-700 text-[10px] font-mono flex items-center justify-center font-bold">12</span>
-              <FileText className="w-3.5 h-3.5 text-slate-400" />
-              <span>PO Number & Yard Instructions</span>
-            </label>
-            <textarea
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="e.g. PO #99482. Driver will be in tractor unit at loading dock 14. Gate code 4492."
-              rows={2}
-              className="w-full px-4 py-2 text-xs rounded-xl border border-slate-200 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition-all shadow-2xs"
+          <FormSection title="Deposit">
+            <DepositFields
+              currencySymbol={currencySymbol}
+              amount={upfrontAmountDollars}
+              onAmountChange={setUpfrontAmountDollars}
+              hint="Leave empty for normal Net 30 billing."
+              receiptUrl={upfrontReceiptUrl}
+              onReceiptUrlChange={setUpfrontReceiptUrl}
             />
-          </div>
+          </FormSection>
+        </div>
 
-          {/* Step 13: Upfront Deposit / Advance Retainer (Optional) */}
-          <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2 shadow-2xs">
-            <label className="block text-xs font-bold text-slate-700 flex items-center justify-between">
-              <span className="flex items-center gap-1.5">
-                <span className="w-4 h-4 rounded-full bg-slate-200 text-slate-700 text-[10px] font-mono flex items-center justify-center font-bold">13</span>
-                <DollarSign className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Upfront Deposit / Advance Retainer Collected (Optional)</span>
-              </span>
-              <span className="text-[10px] font-mono text-slate-400">Leave blank if standard Net 30 billing</span>
-            </label>
-            <div className="flex items-stretch rounded-xl border border-slate-200 bg-white shadow-2xs focus-within:ring-2 focus-within:ring-emerald-500/20 focus-within:border-emerald-500 overflow-hidden">
-              <span className="inline-flex items-center justify-center px-3 bg-slate-100 border-r border-slate-200 font-mono text-xs text-slate-600 font-bold select-none shrink-0">
-                {currencySymbol}
-              </span>
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                value={upfrontAmountDollars}
-                onChange={(e) => setUpfrontAmountDollars(e.target.value)}
-                placeholder="0.00"
-                className="w-full px-3.5 py-2 text-xs bg-white font-mono font-bold text-slate-900 focus:outline-none"
-              />
-            </div>
-            <div className="mt-2">
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                Receipt / Wire Transfer Proof URL (Optional)
-              </label>
-              <input
-                type="url"
-                value={upfrontReceiptUrl}
-                onChange={(e) => setUpfrontReceiptUrl(e.target.value)}
-                placeholder="https://... receipt image or payment link"
-                className="w-full px-3 py-1.5 text-xs rounded-xl border border-slate-200 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all shadow-2xs"
-              />
-            </div>
-          </div>
-
-          {/* Total Price Summary & Submit Bar */}
-          <div className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <div className="text-[11px] text-slate-500">Commercial Work Order Total:</div>
-              <div className="text-xl font-black text-slate-900 font-mono">
-                {currencySymbol}{(totalCents / 100).toFixed(2)}{' '}
-                <span className="text-xs font-medium text-slate-500">
-                  ({formCountry} {currencySymbol}{(subtotalCents / 100).toFixed(2)} + tax)
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={handleResetForm}
-                className="px-5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-100 transition cursor-pointer"
-              >
-                Clear Form
-              </button>
-
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="px-8 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center gap-2 transition shadow-sm cursor-pointer disabled:opacity-50"
-              >
-                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                <span>{isSubmitting ? 'Dispatching...' : 'Dispatch Commercial Fleet Ticket'}</span>
-                <kbd className="hidden sm:inline-block ml-1 px-1.5 py-0.5 text-[10px] font-mono bg-slate-800 rounded text-slate-300">
-                  Alt+Enter
-                </kbd>
-              </button>
-            </div>
-          </div>
-        </form>
-      )}
+        <FormFooter
+          serviceItems={serviceItems}
+          taxRate={taxRate}
+          isTaxIncluded={isTaxIncluded}
+          currencySymbol={currencySymbol}
+        >
+          <Button size="lg" onClick={handleResetForm}>
+            Clear form
+          </Button>
+          <Button type="submit" variant="primary" size="lg" disabled={isSubmitting}>
+            {isSubmitting ? 'Creating…' : 'Create fleet job'}
+            <SubmitShortcut />
+          </Button>
+        </FormFooter>
+      </form>
     </div>
   );
 }

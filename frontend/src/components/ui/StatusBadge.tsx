@@ -68,7 +68,7 @@ export default function StatusBadge({
         type="button"
         onClick={onClick}
         title={hoverText}
-        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider border cursor-pointer hover:opacity-85 active:scale-95 transition-all ${config.bg} ${config.text} ${config.border} ${className}`}
+        className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border cursor-pointer hover:opacity-85 active:scale-95 transition-all ${config.bg} ${config.text} ${config.border} ${className}`}
       >
         {label || config.label}
       </button>
@@ -78,7 +78,7 @@ export default function StatusBadge({
   return (
     <span
       title={hoverText}
-      className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider border ${config.bg} ${config.text} ${config.border} ${className}`}
+      className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border whitespace-nowrap ${config.bg} ${config.text} ${config.border} ${className}`}
     >
       {label || config.label}
     </span>

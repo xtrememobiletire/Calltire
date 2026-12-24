@@ -1,8 +1,15 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Wrench } from 'lucide-react';
-import Modal from '../ui/Modal';
+import { REGIONS, type RegionCode } from '../../constants/regions';
 import { api } from '../../utils/api';
+import { cleanText } from '../../utils/displayFormatters';
+import Button from '../ui/Button';
+import Dialog from '../ui/Dialog';
+import Input from '../ui/Input';
+import Select from '../ui/Select';
+import Textarea from '../ui/Textarea';
+
+const LABEL = 'mb-1 block text-[13px] font-medium text-slate-700';
 
 interface TrialServiceModalProps {
   lead: any | null;
@@ -30,6 +37,7 @@ export default function TrialServiceModal({
   onSubmit,
   isPending,
 }: TrialServiceModalProps) {
+  const id = useId();
   const [form, setForm] = useState({
     unitNumber: '',
     tireSizes: '',
@@ -63,7 +71,7 @@ export default function TrialServiceModal({
     }
   }, [lead]);
 
-  if (!lead) return null;
+  if (!isOpen || !lead) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -81,147 +89,118 @@ export default function TrialServiceModal({
     });
   };
 
+  const { symbol } = REGIONS[lead.countryCode as RegionCode] ?? REGIONS.CA;
+
   return (
-    <Modal
-      isOpen={isOpen}
+    <Dialog
+      title="Book a trial job"
+      description={[cleanText(lead.companyName), lead.contactPerson, lead.phone].filter(Boolean).join(' · ')}
       onClose={onClose}
-      title={`Book Feasibility Trial Service — ${lead.companyName}`}
-      maxWidth="max-w-md"
+      closeOnBackdrop
     >
-      <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">
-        {/* Lead Identity Summary */}
-        <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
-          <div className="flex items-center justify-between">
-            <span className="font-bold text-slate-900 text-sm">{lead.companyName}</span>
-            <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold text-[10px] font-mono">
-              Prospect Feasibility
-            </span>
-          </div>
-          <div className="text-slate-600 text-[11px] flex items-center gap-2">
-            <span>Contact: <strong>{lead.contactPerson}</strong></span>
-            <span>•</span>
-            <span className="font-mono">{lead.phone}</span>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <form onSubmit={handleSubmit}>
+        <div className="space-y-4 px-4 py-4 sm:px-5">
           <div>
-            <label className="block font-bold text-slate-700 mb-1">Unit / Fleet Vehicle #</label>
-            <input
-              type="text"
-              placeholder="e.g. Unit #104"
-              value={form.unitNumber}
-              onChange={(e) => setForm({ ...form, unitNumber: e.target.value })}
-              className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 font-mono"
-            />
-          </div>
-
-          <div>
-            <label className="block font-bold text-slate-700 mb-1">Tire Size Specification</label>
-            <input
-              type="text"
-              placeholder="e.g. 11R22.5"
-              value={form.tireSizes}
-              onChange={(e) => setForm({ ...form, tireSizes: e.target.value })}
-              className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 font-mono"
-            />
-          </div>
-        </div>
-
-        {/* Pricing / Trial Fee */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label className="block font-bold text-slate-700 mb-1">
-              Trial Price ($)
+            <label htmlFor={`${id}-location`} className={LABEL}>
+              Address
             </label>
-            <div className="relative">
-              <span className="absolute left-3 top-2 text-slate-400 font-bold">$</span>
-              <input
+            <Input
+              id={`${id}-location`}
+              placeholder="Yard or roadside address"
+              value={form.location}
+              onChange={(e) => setForm({ ...form, location: e.target.value })}
+            />
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor={`${id}-date`} className={LABEL}>
+                Date and time
+              </label>
+              <Input
+                id={`${id}-date`}
+                type="datetime-local"
+                value={form.scheduledDate}
+                onChange={(e) => setForm({ ...form, scheduledDate: e.target.value })}
+              />
+            </div>
+            <div>
+              <label htmlFor={`${id}-driver`} className={LABEL}>
+                Driver
+              </label>
+              <Select
+                id={`${id}-driver`}
+                value={form.driverId}
+                onChange={(e) => setForm({ ...form, driverId: e.target.value })}
+              >
+                <option value="">Assign later</option>
+                {drivers.map((d: any) => (
+                  <option key={d.id} value={d.id}>
+                    {d.fullName} ({d.phone || 'no phone'})
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div>
+              <label htmlFor={`${id}-unit`} className={LABEL}>
+                Unit number
+              </label>
+              <Input
+                id={`${id}-unit`}
+                placeholder="For example 104"
+                value={form.unitNumber}
+                onChange={(e) => setForm({ ...form, unitNumber: e.target.value })}
+              />
+            </div>
+            <div>
+              <label htmlFor={`${id}-tire`} className={LABEL}>
+                Tire size
+              </label>
+              <Input
+                id={`${id}-tire`}
+                placeholder="For example 11R22.5"
+                value={form.tireSizes}
+                onChange={(e) => setForm({ ...form, tireSizes: e.target.value })}
+              />
+            </div>
+            <div>
+              <label htmlFor={`${id}-price`} className={LABEL}>
+                Price ({symbol})
+              </label>
+              <Input
+                id={`${id}-price`}
                 type="number"
                 min="0"
                 step="any"
                 value={form.priceDollars}
                 onChange={(e) => setForm({ ...form, priceDollars: Number(e.target.value) })}
-                className="w-full pl-7 pr-3 py-2 text-xs rounded-xl border border-slate-300 bg-white font-mono focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500"
               />
+              {form.priceDollars === 0 && <p className="mt-1 text-xs text-slate-500">Free trial</p>}
             </div>
-            <span className="text-[10px] text-slate-500 mt-0.5 block">
-              {form.priceDollars === 0 ? 'Complimentary ($0.00)' : 'Agreed trial charge'}
-            </span>
           </div>
 
           <div>
-            <label className="block font-bold text-slate-700 mb-1">
-              Assign Technician (Optional)
+            <label htmlFor={`${id}-description`} className={LABEL}>
+              Instructions for the driver
             </label>
-            <select
-              value={form.driverId}
-              onChange={(e) => setForm({ ...form, driverId: e.target.value })}
-              className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500"
-            >
-              <option value="">Leave Unassigned (Dispatcher routes)</option>
-              {drivers.map((d: any) => (
-                <option key={d.id} value={d.id}>
-                  {d.fullName} ({d.phone || 'Driver'})
-                </option>
-              ))}
-            </select>
-            <span className="text-[10px] text-slate-500 mt-0.5 block">
-              Can be routed by Dispatcher later
-            </span>
+            <Textarea
+              id={`${id}-description`}
+              rows={3}
+              value={form.description}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
+            />
           </div>
         </div>
 
-        <div>
-          <label className="block font-bold text-slate-700 mb-1">Depot / Breakdown Location</label>
-          <input
-            type="text"
-            placeholder="e.g. 100 Main St or Highway Depot"
-            value={form.location}
-            onChange={(e) => setForm({ ...form, location: e.target.value })}
-            className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500"
-          />
-        </div>
-
-        <div>
-          <label className="block font-bold text-slate-700 mb-1">Appointment / Trial Date</label>
-          <input
-            type="datetime-local"
-            value={form.scheduledDate}
-            onChange={(e) => setForm({ ...form, scheduledDate: e.target.value })}
-            className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500"
-          />
-        </div>
-
-        <div>
-          <label className="block font-bold text-slate-700 mb-1">Work Order Instructions</label>
-          <textarea
-            rows={2}
-            placeholder="Instructions for technician on scene..."
-            value={form.description}
-            onChange={(e) => setForm({ ...form, description: e.target.value })}
-            className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white resize-none focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500"
-          />
-        </div>
-
-        <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-3.5 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-800 rounded-lg hover:bg-slate-100 transition cursor-pointer"
-          >
+        <div className="flex justify-end gap-2 border-t border-slate-200 px-4 py-3 sm:px-5">
+          <Button onClick={onClose} className="max-sm:min-h-11">
             Cancel
-          </button>
-          <button
-            type="submit"
-            disabled={isPending}
-            className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs cursor-pointer shadow-xs disabled:opacity-50 transition"
-          >
-            <Wrench size={12} />
-            <span>{isPending ? 'Booking...' : 'Confirm Trial Dispatch'}</span>
-          </button>
+          </Button>
+          <Button type="submit" variant="primary" disabled={isPending} className="max-sm:min-h-11">
+            {isPending ? 'Booking...' : 'Book trial job'}
+          </Button>
         </div>
       </form>
-    </Modal>
+    </Dialog>
   );
 }

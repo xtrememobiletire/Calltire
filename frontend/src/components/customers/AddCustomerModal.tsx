@@ -6,6 +6,10 @@ import { toast } from 'sonner';
 import { validateAndNormalizePhone } from '../../utils/phone';
 
 import { useTenant } from '../../context/TenantContext';
+import Button from '../ui/Button';
+import Input from '../ui/Input';
+import Select from '../ui/Select';
+import Textarea from '../ui/Textarea';
 
 interface AddCustomerModalProps {
   isOpen: boolean;
@@ -109,24 +113,24 @@ export default function AddCustomerModal({ isOpen, onClose }: AddCustomerModalPr
         {customerType === 'MEMBERSHIP' && (
           <div className="p-3 bg-amber-50/50 rounded-2xl border border-amber-200 space-y-2.5">
             <div>
-              <label className="text-[11px] font-bold text-amber-900 block">Membership Tier *</label>
-              <select
+              <label className="text-xs font-bold text-amber-900 block">Membership Tier *</label>
+              <Select
                 value={membershipTier}
                 onChange={(e) => setMembershipTier(e.target.value as any)}
-                className="input-base mt-1 text-xs font-semibold"
+                className="mt-1"
               >
                 <option value="STANDARD">Standard Member</option>
                 <option value="GOLD">Gold Member</option>
                 <option value="PLATINUM">Platinum VIP Member</option>
-              </select>
+              </Select>
             </div>
             <div>
-              <label className="text-[11px] font-bold text-amber-900 block">Expiration Date</label>
-              <input
+              <label className="text-xs font-bold text-amber-900 block">Expiration Date</label>
+              <Input
                 type="date"
                 value={membershipExpiresAt}
                 onChange={(e) => setMembershipExpiresAt(e.target.value)}
-                className="input-base mt-1 text-xs font-mono"
+                className="mt-1"
               />
             </div>
           </div>
@@ -134,13 +138,13 @@ export default function AddCustomerModal({ isOpen, onClose }: AddCustomerModalPr
 
         <div>
           <label className="text-xs font-semibold text-slate-700">Full Name *</label>
-          <input
+          <Input
             type="text"
             required
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Jane Doe"
-            className="input-base mt-1"
+            className="mt-1"
           />
         </div>
 
@@ -154,48 +158,48 @@ export default function AddCustomerModal({ isOpen, onClose }: AddCustomerModalPr
 
         <div>
           <label className="text-xs font-semibold text-slate-700">Email Address</label>
-          <input
+          <Input
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="jane@example.com"
-            className="input-base mt-1"
+            className="mt-1"
           />
         </div>
 
         <div>
           <label className="text-xs font-semibold text-slate-700">Home / Service Address</label>
-          <input
+          <Input
             type="text"
             value={address}
             onChange={(e) => setAddress(e.target.value)}
             placeholder="e.g. 123 Main St, Toronto, ON"
-            className="input-base mt-1"
+            className="mt-1"
           />
         </div>
 
         <div>
           <label className="text-xs font-semibold text-slate-700">Notes</label>
-          <textarea
+          <Textarea
             rows={2}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="VIP client, prefers morning calls..."
-            className="textarea-base mt-1"
+            className="mt-1"
           />
         </div>
 
         <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
-          <button type="button" onClick={onClose} className="btn-secondary px-3 py-1.5 text-xs">
+          <Button type="button" onClick={onClose} size="sm">
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
             type="submit"
             disabled={createCustomerMutation.isPending}
-            className="btn-primary px-4 py-1.5 text-xs"
+            variant="primary"
           >
             {createCustomerMutation.isPending ? 'Saving...' : 'Save Customer'}
-          </button>
+          </Button>
         </div>
       </form>
     </Modal>

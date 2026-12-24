@@ -1,84 +1,104 @@
 import { useState, lazy, Suspense } from 'react';
-import { Wrench, Plus, Radio, ArrowRight } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { Link, Navigate } from 'react-router-dom';
 import PageHeader from '../components/ui/PageHeader';
 import TimeframeDropdown from '../components/ui/TimeframeDropdown';
-import Card from '../components/ui/Card';
 import DashboardKpiGrid from '../components/pages/dashboard/DashboardKpiGrid';
-import JobTable from '../components/jobs/JobTable';
+import JobQueue from '../components/pages/dashboard/JobQueue';
+import { jobDriver, type JobRow } from '../components/jobs/jobDisplay';
 import ProximityDistanceTool from '../components/dispatch/ProximityDistanceTool';
 import DriverCashTracker from '../components/dispatch/DriverCashTracker';
+import { useJobs } from '../hooks/useJobs';
+import { useDashboardStats } from '../hooks/useDashboardStats';
+import { useTenant } from '../context/TenantContext';
+import { useAuth } from '../context/AuthContext';
+import Button from '../components/ui/Button';
 
 const CreateRoadsideJobModal = lazy(() => import('../components/pages/jobs/CreateRoadsideJobModal'));
 const JobDetailModal = lazy(() => import('../components/jobs/JobDetailModal'));
 const AssignDriverModal = lazy(() => import('../components/jobs/AssignDriverModal'));
-import { useJobs } from '../hooks/useJobs';
-import { useTenant } from '../context/TenantContext';
-import { useAuth } from '../context/AuthContext';
 
 export default function Dashboard() {
   const { user } = useAuth();
-  const { country, currencySymbol } = useTenant();
+  const { region } = useTenant();
   const [timeframe, setTimeframe] = useState('today');
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [selectedJob, setSelectedJob] = useState<any>(null);
-  const [assignJob, setAssignJob] = useState<any>(null);
+  const [selectedJob, setSelectedJob] = useState<JobRow | null>(null);
+  const [assignJob, setAssignJob] = useState<JobRow | null>(null);
 
-  const { data: jobsData, isLoading } = useJobs({ page: 1, limit: 50 });
+  const { data: openJobs, isLoading, isError, refetch } = useJobs({ page: 1, limit: 100, status: 'ACTIVE' });
+  const { data: stats, isLoading: statsLoading } = useDashboardStats(timeframe);
 
   if (user?.role === 'ACCOUNTANT') {
     return <Navigate to="/accounting" replace />;
   }
 
-  const jobs = jobsData?.data || [];
+  const jobs: JobRow[] = openJobs?.data ?? [];
+  const waiting = jobs.filter((job) => !jobDriver(job));
+  const underWay = jobs.filter((job) => jobDriver(job));
+  const total = openJobs?.pagination.total ?? 0;
+  const problem = isLoading ? 'Loading jobs' : isError && !openJobs ? 'Could not load jobs.' : undefined;
+  const retry = isError && !openJobs && (
+    <Button size="sm" onClick={() => refetch()}>
+      Try again
+    </Button>
+  );
+  const rowActions = { onViewJob: setSelectedJob, onAssignDriver: setAssignJob };
 
   return (
-    <div className="space-y-6">
+    <div className="@container">
       <PageHeader
         title="Dashboard"
-        subtitle={`Operations overview for ${country} Region (${currencySymbol})`}
-        badge={
-          <span className="badge-brand inline-flex items-center gap-1">
-            <Radio className="w-3 h-3 text-red-600 animate-pulse" />
-            <span>Live</span>
-          </span>
-        }
+        subtitle={`${region.name}, amounts in ${region.currency}`}
         actions={
           <div className="flex items-center gap-2">
             <TimeframeDropdown value={timeframe} onChange={setTimeframe} />
-            <button type="button" onClick={() => setIsCreateOpen(true)} className="btn-primary cursor-pointer">
-              <Plus size={14} />
-              <span>New Job</span>
-            </button>
+            <Button type="button" onClick={() => setIsCreateOpen(true)} variant="primary">
+              <Plus size={16} />
+              <span>New job</span>
+            </Button>
           </div>
         }
       />
 
-      <DashboardKpiGrid isLoading={isLoading} jobs={jobs} />
+      <div className="space-y-6">
+        <DashboardKpiGrid isLoading={statsLoading} stats={stats} />
 
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        <div className="xl:col-span-2 space-y-4">
-          <Card
-            title="Recent Jobs"
-            icon={Wrench}
-            action={
-              <Link to="/jobs" className="text-xs font-semibold text-red-600 hover:text-red-700 flex items-center gap-1">
-                <span>View All</span>
-                <ArrowRight size={13} />
-              </Link>
-            }
-          >
-            <JobTable
-              jobs={jobs}
-              onViewJob={(j) => setSelectedJob(j)}
-              onAssignDriver={(j) => setAssignJob(j)}
+        <div className="grid grid-cols-1 items-start gap-6 @min-[68rem]:grid-cols-[minmax(0,1fr)_18rem]">
+          <div className="min-w-0 space-y-6">
+            <JobQueue
+              title="Waiting for a driver"
+              jobs={waiting}
+              message={problem ?? (waiting.length === 0 ? 'No open job is waiting for a driver.' : undefined)}
+              action={retry}
+              {...rowActions}
             />
-          </Card>
-        </div>
+            <JobQueue
+              title="Under way"
+              jobs={underWay}
+              message={problem ?? (underWay.length === 0 ? 'No driver is on a job right now.' : undefined)}
+              action={
+                <Link
+                  to="/jobs"
+                  className="rounded-sm text-[13px] font-medium text-slate-600 underline-offset-2 hover:text-slate-900 hover:underline focus-visible:outline-2 focus-visible:outline-slate-900"
+                >
+                  All jobs
+                </Link>
+              }
+              {...rowActions}
+            />
+            {total > jobs.length && (
+              <p className="text-xs text-slate-500">
+                Showing the newest {jobs.length} of {total} open jobs.
+              </p>
+            )}
+          </div>
 
-        <div className="space-y-6">
-          <ProximityDistanceTool />
-          <DriverCashTracker />
+          <div className="grid grid-cols-1 items-start gap-6 @min-[45rem]:grid-cols-2 @min-[68rem]:grid-cols-1">
+            <ProximityDistanceTool busyDriverIds={stats?.busyDriverIds} />
+            {/* The cash endpoint is restricted to accounting and management roles */}
+            {user?.role !== 'DISPATCHER' && <DriverCashTracker />}
+          </div>
         </div>
       </div>
 

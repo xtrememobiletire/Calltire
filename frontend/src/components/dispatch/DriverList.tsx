@@ -1,5 +1,7 @@
 import { Search } from 'lucide-react';
 import DriverCard from './DriverCard';
+import Input from '../ui/Input';
+import Select from '../ui/Select';
 
 interface DriverListProps {
   drivers: any[];
@@ -23,25 +25,25 @@ export default function DriverList({
       <div className="card-surface p-3 flex flex-col sm:flex-row gap-2 items-center">
         <div className="relative flex-1 w-full">
           <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input
+          <Input
             type="text"
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Search drivers by name or van..."
-            className="input-base pl-8 py-1.5 text-xs"
+            className="pl-8"
           />
         </div>
 
-        <select
+        <Select
           value={statusFilter}
           onChange={(e) => onStatusFilterChange(e.target.value)}
-          className="select-base py-1.5 text-xs w-full sm:w-auto"
+          className="sm:w-auto"
         >
           <option value="">All Driver States</option>
           <option value="AVAILABLE">Available</option>
           <option value="BUSY">Busy</option>
           <option value="OFFLINE">Offline</option>
-        </select>
+        </Select>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">

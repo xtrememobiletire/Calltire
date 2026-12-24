@@ -1,11 +1,27 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { Plus, Trash2, FileText, Loader2, CheckCircle2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useCreateInvoice, useFleetBillingSummary } from '../../hooks/useInvoices';
 import { useFleets } from '../../hooks/useFleets';
 import { useCustomers } from '../../hooks/useCustomers';
 import type { InvoiceType } from '../../services/invoiceService';
 import { useTenant } from '../../context/TenantContext';
+import Button from '../ui/Button';
+import Input from '../ui/Input';
+import Select from '../ui/Select';
+import Dialog from '../ui/Dialog';
+import { Field, LineItemRow, TaxField, Totals } from './InvoiceFields';
+import { fleetOption, formatCents, recordSymbol } from './invoiceDisplay';
+
+const TYPES: { id: InvoiceType; label: string }[] = [
+  { id: 'FLEET', label: 'Fleet' },
+  { id: 'MEMBER', label: 'Member' },
+  { id: 'CUSTOMER', label: 'Customer' },
+  { id: 'CUSTOM', label: 'Custom, no account' },
+];
+
+const SECTION = 'px-4 py-4 sm:px-5';
+const SECTION_TITLE = 'text-[15px] font-semibold leading-6 text-slate-900';
 
 interface CreateInvoiceModalProps {
   isOpen: boolean;
@@ -56,6 +72,7 @@ export default function CreateInvoiceModal({
 
   const fleets = fleetsData?.data || [];
   const customers = customersData?.data || [];
+  const unbilledJobs = fleetBillingData?.unbilledJobs ?? [];
 
   const isMemberType = invoiceType === 'MEMBER';
   const availableCustomers = customers.filter((c: any) =>
@@ -149,367 +166,224 @@ export default function CreateInvoiceModal({
     );
   };
 
+  /** Select every unbilled job and replace the items with them, or clear the selection. */
+  const handleToggleAllJobs = () => {
+    if (selectedJobIds.length === unbilledJobs.length) {
+      setSelectedJobIds([]);
+    } else {
+      const allIds = unbilledJobs.map((j: any) => j.id);
+      setSelectedJobIds(allIds);
+      const newItems = unbilledJobs.map((j: any) => ({
+        itemDetails: `Work Order ${j.jobCode} - ${j.serviceAddress || 'Fleet Service'}`,
+        unitPrice: String((j.totalCents || 0) / 100),
+        quantity: 1,
+      }));
+      if (newItems.length > 0) setItems(newItems);
+    }
+  };
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl overflow-hidden border border-slate-200 animate-in fade-in zoom-in-95 duration-150 my-auto max-h-[90vh] flex flex-col">
-        {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 bg-slate-50 border-b border-slate-200 shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center border border-blue-100">
-              <FileText className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="text-sm font-bold text-slate-900">Create New Invoice</h3>
-              <p className="text-xs text-slate-500">Manual billing & custom commercial statement</p>
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition-colors"
-          >
-            ✕
-          </button>
-        </div>
-
-        {/* Scrollable Form Content */}
-        <form onSubmit={handleSubmit} className="overflow-y-auto p-5 space-y-4 text-xs flex-1">
-          {/* Invoice Type Pill Bar */}
-          <div>
-            <label className="font-semibold text-slate-700 block mb-1.5">Invoice Type</label>
-            <div className="grid grid-cols-4 gap-2">
-              {(['FLEET', 'MEMBER', 'CUSTOMER', 'CUSTOM'] as InvoiceType[]).map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => setInvoiceType(t)}
-                  className={`py-2 px-2.5 rounded-xl border font-semibold text-center transition-all ${
-                    invoiceType === t
-                      ? 'bg-blue-50 border-blue-300 text-blue-700'
-                      : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
-                  }`}
-                >
-                  {t === 'FLEET' ? 'Fleet' : t === 'MEMBER' ? 'Member' : t === 'CUSTOMER' ? 'Customer' : 'Custom'}
-                </button>
+    <Dialog
+      title="New invoice"
+      onClose={onClose}
+      busy={createMutation.isPending}
+      className="flex max-h-[calc(100dvh-1.5rem)] max-w-2xl flex-col overflow-hidden"
+    >
+      <form onSubmit={handleSubmit} className="flex-1 divide-y divide-slate-200 overflow-y-auto">
+        <div className={`${SECTION} grid gap-4 sm:grid-cols-2`}>
+          <Field label="Invoice for">
+            <Select value={invoiceType} onChange={(e) => setInvoiceType(e.target.value as InvoiceType)}>
+              {TYPES.map(({ id, label }) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
               ))}
-            </div>
-          </div>
+            </Select>
+          </Field>
 
-          {/* Account Selector */}
           {invoiceType === 'FLEET' && (
-            <div>
-              <label className="font-semibold text-slate-700 block mb-1.5">Select Fleet Account</label>
-              <select
-                required
-                value={selectedFleetId}
-                onChange={(e) => setSelectedFleetId(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-xs bg-white"
-              >
-                <option value="">-- Choose Fleet --</option>
+            <Field label="Fleet">
+              <Select required value={selectedFleetId} onChange={(e) => setSelectedFleetId(e.target.value)}>
+                <option value="">Choose a fleet</option>
                 {fleets.map((f: any) => (
                   <option key={f.id} value={f.id}>
-                    {f.companyName} ({f.paymentTerms || 'NET_30'})
+                    {fleetOption(f)}
                   </option>
                 ))}
-              </select>
-
-              {/* Unbilled Fleet Work Orders Picker */}
-              {fleetBillingData?.unbilledJobs && fleetBillingData.unbilledJobs.length > 0 && (
-                <div className="mt-2.5 p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-slate-800 text-xs">
-                      Attach Unbilled Fleet Jobs ({fleetBillingData.unbilledJobs.length} available)
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (selectedJobIds.length === fleetBillingData.unbilledJobs!.length) {
-                          setSelectedJobIds([]);
-                        } else {
-                          const allIds = fleetBillingData.unbilledJobs!.map((j: any) => j.id);
-                          setSelectedJobIds(allIds);
-                          const newItems = fleetBillingData.unbilledJobs!.map((j: any) => ({
-                            itemDetails: `Work Order ${j.jobCode} - ${j.serviceAddress || 'Fleet Service'}`,
-                            unitPrice: String((j.totalCents || 0) / 100),
-                            quantity: 1,
-                          }));
-                          if (newItems.length > 0) setItems(newItems);
-                        }
-                      }}
-                      className="text-[11px] font-bold text-blue-600 hover:underline cursor-pointer"
-                    >
-                      {selectedJobIds.length === fleetBillingData.unbilledJobs.length ? 'Deselect All' : 'Select & Auto-fill All'}
-                    </button>
-                  </div>
-                  <div className="max-h-36 overflow-y-auto space-y-1 pr-1">
-                    {fleetBillingData.unbilledJobs.map((j: any) => {
-                      const isChecked = selectedJobIds.includes(j.id);
-                      return (
-                        <label
-                          key={j.id}
-                          className={`flex items-center justify-between p-2 rounded-lg border text-xs cursor-pointer transition ${
-                            isChecked ? 'bg-blue-50/80 border-blue-300 text-blue-900' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
-                          }`}
-                        >
-                          <div className="flex items-center gap-2">
-                            <input
-                              type="checkbox"
-                              checked={isChecked}
-                              onChange={(e) => {
-                                if (e.target.checked) {
-                                  setSelectedJobIds((prev) => [...prev, j.id]);
-                                  setItems((prev) => {
-                                    const filtered = prev.filter((it) => it.itemDetails.trim() !== '');
-                                    return [
-                                      ...filtered,
-                                      {
-                                        itemDetails: `Work Order ${j.jobCode} - ${j.serviceAddress || 'Fleet Service'}`,
-                                        unitPrice: String((j.totalCents || 0) / 100),
-                                        quantity: 1,
-                                      },
-                                    ];
-                                  });
-                                } else {
-                                  setSelectedJobIds((prev) => prev.filter((id) => id !== j.id));
-                                }
-                              }}
-                              className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
-                            />
-                            <span className="font-mono font-bold text-slate-900">{j.jobCode}</span>
-                            <span className="text-slate-500 truncate max-w-[200px]">{j.serviceAddress || 'Fleet Service'}</span>
-                          </div>
-                          <span className="font-mono font-bold text-slate-900">
-                            {currencySymbol}{((j.totalCents || 0) / 100).toFixed(2)}
-                          </span>
-                        </label>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-            </div>
+              </Select>
+            </Field>
           )}
 
           {(invoiceType === 'CUSTOMER' || invoiceType === 'MEMBER') && (
-            <div>
-              <label className="font-semibold text-slate-700 block mb-1.5">
-                {isMemberType ? 'Select Registered Member' : 'Select Retail Customer'}
-              </label>
-              <select
-                required
-                value={selectedCustomerId}
-                onChange={(e) => setSelectedCustomerId(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-xs bg-white"
-              >
-                <option value="">
-                  {isMemberType ? '-- Choose Member Account --' : '-- Choose Retail Customer --'}
-                </option>
+            <Field label={isMemberType ? 'Member' : 'Customer'}>
+              <Select required value={selectedCustomerId} onChange={(e) => setSelectedCustomerId(e.target.value)}>
+                <option value="">{isMemberType ? 'Choose a member' : 'Choose a customer'}</option>
                 {availableCustomers.length === 0 ? (
                   <option value="" disabled>
-                    {isMemberType ? 'No registered membership customers found' : 'No retail customers found'}
+                    {isMemberType ? 'No members found' : 'No customers found'}
                   </option>
                 ) : (
                   availableCustomers.map((c: any) => (
                     <option key={c.id} value={c.id}>
-                      {c.fullName || c.name} {c.phone ? `(${c.phone})` : ''} {isMemberType && c.membershipTier ? `• Tier: ${c.membershipTier}` : ''}
+                      {[c.fullName || c.name, c.phone, isMemberType && c.membershipTier].filter(Boolean).join(', ')}
                     </option>
                   ))
                 )}
-              </select>
-            </div>
+              </Select>
+            </Field>
           )}
+        </div>
 
-          {/* Line Items Builder */}
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <label className="font-semibold text-slate-700">Line Items</label>
-              <button
-                type="button"
-                onClick={handleAddItem}
-                className="flex items-center gap-1 text-[11px] font-bold text-blue-600 hover:text-blue-700"
-              >
-                <Plus className="w-3.5 h-3.5" /> Add Item
-              </button>
+        {invoiceType === 'FLEET' && unbilledJobs.length > 0 && (
+          <section className={SECTION}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className={SECTION_TITLE}>
+                Unbilled jobs{' '}
+                <span className="ml-1 font-medium tabular-nums text-slate-500">{unbilledJobs.length}</span>
+              </h3>
+              <Button size="sm" onClick={handleToggleAllJobs} className="max-sm:min-h-11">
+                {selectedJobIds.length === unbilledJobs.length ? 'Clear selection' : 'Add all as items'}
+              </Button>
             </div>
-
-            <div className="space-y-2">
-              {items.map((it, idx) => (
-                <div key={idx} className="flex items-center gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
-                  <input
-                    type="text"
-                    required
-                    placeholder="Description (e.g. 295/75R22.5 Steer Tire replacement)"
-                    value={it.itemDetails}
-                    onChange={(e) => handleItemChange(idx, 'itemDetails', e.target.value)}
-                    className="flex-1 px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                  <input
-                    type="number"
-                    required
-                    step="0.01"
-                    min="0"
-                    placeholder="Price ($)"
-                    value={it.unitPrice}
-                    onChange={(e) => handleItemChange(idx, 'unitPrice', e.target.value)}
-                    className="w-24 px-2 py-1.5 border border-slate-200 rounded-lg text-xs bg-white font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                  <input
-                    type="number"
-                    min="1"
-                    value={it.quantity}
-                    onChange={(e) => handleItemChange(idx, 'quantity', parseInt(e.target.value) || 1)}
-                    className="w-14 px-2 py-1.5 border border-slate-200 rounded-lg text-xs bg-white font-mono focus:outline-none focus:ring-2 focus:ring-blue-500 text-center"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveItem(idx)}
-                    disabled={items.length <= 1}
-                    className="p-1.5 text-slate-400 hover:text-rose-600 disabled:opacity-30 transition-colors"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
+            <ul className="mt-2 max-h-44 divide-y divide-slate-100 overflow-y-auto">
+              {unbilledJobs.map((j: any) => (
+                <li key={j.id}>
+                  <label className="flex min-h-11 cursor-pointer items-center gap-3 py-2 text-[13px] leading-5">
+                    <input
+                      type="checkbox"
+                      checked={selectedJobIds.includes(j.id)}
+                      onChange={(e) => {
+                        if (e.target.checked) {
+                          setSelectedJobIds((prev) => [...prev, j.id]);
+                          setItems((prev) => {
+                            const filtered = prev.filter((it) => it.itemDetails.trim() !== '');
+                            return [
+                              ...filtered,
+                              {
+                                itemDetails: `Work Order ${j.jobCode} - ${j.serviceAddress || 'Fleet Service'}`,
+                                unitPrice: String((j.totalCents || 0) / 100),
+                                quantity: 1,
+                              },
+                            ];
+                          });
+                        } else {
+                          setSelectedJobIds((prev) => prev.filter((id) => id !== j.id));
+                        }
+                      }}
+                      className="size-4 shrink-0"
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-medium tabular-nums text-slate-900">{j.jobCode}</span>
+                      <span className="block break-words text-xs text-slate-500">
+                        {j.serviceAddress || 'No address recorded'}
+                      </span>
+                    </span>
+                    <span className="shrink-0 font-medium tabular-nums text-slate-900">
+                      {formatCents(j.totalCents || 0, recordSymbol(j))}
+                    </span>
+                  </label>
+                </li>
               ))}
-            </div>
+            </ul>
+          </section>
+        )}
+
+        <section className={SECTION}>
+          <div className="flex items-center justify-between gap-2">
+            <h3 className={SECTION_TITLE}>Items</h3>
+            <Button size="sm" onClick={handleAddItem} className="max-sm:min-h-11">
+              <Plus size={14} />
+              Add item
+            </Button>
           </div>
-
-          {/* Tax, Due Date & Adjustments Row */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="font-semibold text-slate-700">Tax Settings</label>
-                <button
-                  type="button"
-                  onClick={() => setIsTaxExempt(!isTaxExempt)}
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold border transition-colors ${
-                    isTaxExempt
-                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                      : 'bg-slate-100 text-slate-600 border-slate-200'
-                  }`}
-                >
-                  {isTaxExempt ? 'Tax Exempt (0%)' : 'Taxable'}
-                </button>
-              </div>
-              {!isTaxExempt && (
-                <div className="flex items-center gap-2">
-                  <input
-                    type="number"
-                    step="0.1"
-                    min="0"
-                    max="50"
-                    value={taxRatePercent}
-                    onChange={(e) => setTaxRatePercent(parseFloat(e.target.value) || 0)}
-                    className="w-24 px-3 py-1.5 border border-slate-200 rounded-xl font-mono text-xs focus:ring-2 focus:ring-blue-500"
-                  />
-                  <span className="text-slate-500">% Tax</span>
-                </div>
-              )}
-            </div>
-
-            <div>
-              <label className="font-semibold text-slate-700 block mb-1.5">Due Date</label>
-              <input
-                type="date"
+          <div className="divide-y divide-slate-100">
+            {items.map((it, idx) => (
+              <LineItemRow
+                key={idx}
+                position={idx + 1}
+                symbol={currencySymbol}
                 required
-                value={dueDate}
-                onChange={(e) => setDueDate(e.target.value)}
-                className="w-full px-3 py-1.5 border border-slate-200 rounded-xl text-xs bg-white focus:ring-2 focus:ring-blue-500"
+                details={it.itemDetails}
+                price={it.unitPrice}
+                quantity={it.quantity}
+                onDetailsChange={(value) => handleItemChange(idx, 'itemDetails', value)}
+                onPriceChange={(value) => handleItemChange(idx, 'unitPrice', value)}
+                onQuantityChange={(value) => handleItemChange(idx, 'quantity', parseInt(value) || 1)}
+                onRemove={() => handleRemoveItem(idx)}
+                removeDisabled={items.length <= 1}
               />
-            </div>
-
-            <div>
-              <label className="font-semibold text-slate-700 block mb-1.5">Discount ($)</label>
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                value={discountInput}
-                onChange={(e) => setDiscountInput(e.target.value)}
-                className="w-full px-3 py-1.5 border border-slate-200 rounded-xl font-mono text-xs focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-
-            <div>
-              <label className="font-semibold text-slate-700 block mb-1.5">Credit Advance Deposit ($)</label>
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                value={depositInput}
-                onChange={(e) => setDepositInput(e.target.value)}
-                className="w-full px-3 py-1.5 border border-slate-200 rounded-xl font-mono text-xs focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
+            ))}
           </div>
+        </section>
 
-          {/* Notes */}
-          <div>
-            <label className="font-semibold text-slate-700 block mb-1.5">Notes & Purchase Order</label>
-            <input
+        <div className={`${SECTION} grid gap-4 sm:grid-cols-2`}>
+          <TaxField
+            rate={taxRatePercent}
+            onRateChange={setTaxRatePercent}
+            isExempt={isTaxExempt}
+            onExemptChange={setIsTaxExempt}
+          />
+          <Field label="Due date">
+            <Input type="date" required value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+          </Field>
+          <Field label={`Discount (${currencySymbol})`}>
+            <Input
+              type="number"
+              step="0.01"
+              min="0"
+              value={discountInput}
+              onChange={(e) => setDiscountInput(e.target.value)}
+              className="tabular-nums"
+            />
+          </Field>
+          <Field label={`Deposit already paid (${currencySymbol})`}>
+            <Input
+              type="number"
+              step="0.01"
+              min="0"
+              value={depositInput}
+              onChange={(e) => setDepositInput(e.target.value)}
+              className="tabular-nums"
+            />
+          </Field>
+          <Field label="Notes or PO number (optional)" className="sm:col-span-2">
+            <Input
               type="text"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="e.g. Approved by Fleet Supervisor Dave"
-              className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500"
+              placeholder="e.g. Approved by the fleet supervisor"
             />
-          </div>
-
-          {/* Totals Preview Card */}
-          <div className="bg-slate-50 rounded-xl p-3 border border-slate-200 space-y-1 font-mono text-[11px]">
-            <div className="flex justify-between text-slate-500">
-              <span>Subtotal:</span>
-              <span>{currencySymbol}{(subtotalCents / 100).toFixed(2)}</span>
-            </div>
-            {discountCents > 0 && (
-              <div className="flex justify-between text-amber-600">
-                <span>Discount:</span>
-                <span>-{currencySymbol}{(discountCents / 100).toFixed(2)}</span>
-              </div>
-            )}
-            <div className="flex justify-between text-slate-500">
-              <span>Tax ({isTaxExempt ? '0%' : `${taxRatePercent}%`}):</span>
-              <span>{currencySymbol}{(taxAmountCents / 100).toFixed(2)}</span>
-            </div>
-            {depositCents > 0 && (
-              <div className="flex justify-between text-emerald-600">
-                <span>Deposit Credited:</span>
-                <span>-{currencySymbol}{(depositCents / 100).toFixed(2)}</span>
-              </div>
-            )}
-            <div className="flex justify-between text-slate-900 font-bold text-xs pt-1 border-t border-slate-200">
-              <span>Total Balance Due:</span>
-              <span>{currencySymbol}{(totalCents / 100).toFixed(2)}</span>
-            </div>
-          </div>
-        </form>
-
-        {/* Footer */}
-        <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2.5 shrink-0">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition-colors"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={handleSubmit}
-            disabled={createMutation.isPending}
-            className="px-5 py-2 bg-blue-600 text-white rounded-xl text-xs font-semibold hover:bg-blue-700 transition-colors shadow-xs flex items-center gap-1.5 disabled:opacity-50"
-          >
-            {createMutation.isPending ? (
-              <>
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                Creating...
-              </>
-            ) : (
-              <>
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                Create Invoice
-              </>
-            )}
-          </button>
+          </Field>
         </div>
+
+        <div className={SECTION}>
+          <Totals
+            symbol={currencySymbol}
+            rows={[
+              { label: 'Subtotal', cents: subtotalCents },
+              ...(discountCents > 0 ? [{ label: 'Discount', cents: -discountCents }] : []),
+              { label: `Tax (${isTaxExempt ? 'exempt' : `${taxRatePercent}%`})`, cents: taxAmountCents },
+              ...(depositCents > 0 ? [{ label: 'Deposit already paid', cents: -depositCents }] : []),
+            ]}
+            totalLabel="Amount due"
+            totalCents={totalCents}
+          />
+        </div>
+      </form>
+
+      <div className="flex shrink-0 justify-end gap-2 border-t border-slate-200 px-4 py-3 sm:px-5">
+        <Button onClick={onClose} disabled={createMutation.isPending} className="min-h-11 sm:min-h-9">
+          Cancel
+        </Button>
+        <Button
+          onClick={handleSubmit}
+          disabled={createMutation.isPending}
+          variant="primary"
+          className="min-h-11 sm:min-h-9"
+        >
+          {createMutation.isPending ? 'Creating' : 'Create invoice'}
+        </Button>
       </div>
-    </div>
+    </Dialog>
   );
 }

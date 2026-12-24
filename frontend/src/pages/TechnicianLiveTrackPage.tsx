@@ -2,22 +2,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
-import {
-  Maximize2,
-  Minimize2,
-  LocateFixed,
-  Navigation,
-  CheckCircle2,
-  Radio,
-  MapPin,
-  Phone,
-  AlertCircle,
-  Loader2,
-  ShieldCheck,
-  DollarSign,
-  Eye,
-  ArrowLeft,
-} from 'lucide-react';
+import { Maximize2, Minimize2, LocateFixed, Navigation, ArrowLeft } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 
@@ -29,6 +14,11 @@ import { useTenant } from '../context/TenantContext';
 import { mapService } from '../services/mapService';
 import TechnicianPaymentModal from '../components/technician/TechnicianPaymentModal';
 import TechnicianJobDetailModal from '../components/technician/TechnicianJobDetailModal';
+import Button from '../components/ui/Button';
+import PageHeader from '../components/ui/PageHeader';
+import Select from '../components/ui/Select';
+import StatusDot from '../components/ui/StatusDot';
+import { STAGES, jobPopupContent } from '../components/technician/technicianJob';
 
 export const TechnicianLiveTrackPage: React.FC = () => {
   const navigate = useNavigate();
@@ -217,10 +207,11 @@ export const TechnicianLiveTrackPage: React.FC = () => {
     if (destinationCoords) {
       const el = document.createElement('div');
       el.innerHTML = `
-        <div style="background: #ef4444; color: white; padding: 6px 10px; border-radius: 999px; font-weight: 700; font-size: 11px; border: 2px solid white; box-shadow: 0 4px 10px rgba(0,0,0,0.25); display: flex; align-items: center; gap: 4px; cursor: pointer;">
-          <span>#${currentJob?.jobCode || currentJob?.jobNumber || currentJob?.id.slice(0, 6)}</span>
+        <div style="background: #ef4444; color: white; padding: 6px 10px; border-radius: 999px; font-weight: 700; font-size: 12px; border: 2px solid white; box-shadow: 0 4px 10px rgba(0,0,0,0.25); display: flex; align-items: center; gap: 4px; cursor: pointer;">
+          <span></span>
         </div>
       `;
+      el.querySelector('span')!.textContent = `#${currentJob?.jobCode || currentJob?.jobNumber || currentJob?.id.slice(0, 6)}`;
 
       const customerLabel =
         currentJob?.customer?.fullName ||
@@ -233,9 +224,7 @@ export const TechnicianLiveTrackPage: React.FC = () => {
       jobMarkerRef.current = new mapboxgl.Marker({ element: el })
         .setLngLat(destinationCoords)
         .setPopup(
-          new mapboxgl.Popup({ offset: 20 }).setHTML(
-            `<div style="font-size:12px; padding: 2px;"><strong>${customerLabel}</strong><br/>${addressLabel}</div>`
-          )
+          new mapboxgl.Popup({ offset: 20 }).setDOMContent(jobPopupContent(customerLabel, addressLabel))
         )
         .addTo(map);
     }
@@ -321,11 +310,11 @@ export const TechnicianLiveTrackPage: React.FC = () => {
       { id: currentJob.id, status: nextStatus },
       {
         onSuccess: () => {
-          toast.success(`Job updated to ${nextStatus}`);
+          toast.success(`Status changed: ${STAGES[nextStatus as keyof typeof STAGES]?.label ?? nextStatus}`);
           refetch();
         },
         onError: (err: any) => {
-          toast.error(err?.response?.data?.message || 'Failed to update status');
+          toast.error(err?.response?.data?.message || 'Could not change the status. Try again.');
         },
       }
     );
@@ -354,12 +343,12 @@ export const TechnicianLiveTrackPage: React.FC = () => {
       { id: currentJob.id, formData },
       {
         onSuccess: () => {
-          toast.success('Job marked completed! Payout recorded.');
+          toast.success('Job completed. You can find it in History.');
           setIsPaymentModalOpen(false);
           refetch();
         },
         onError: (err: any) => {
-          toast.error(err?.response?.data?.message || 'Failed to complete job');
+          toast.error(err?.response?.data?.message || 'Could not complete the job. Try again.');
         },
       }
     );
@@ -409,307 +398,179 @@ export const TechnicianLiveTrackPage: React.FC = () => {
     'Customer';
   const customerPhone = currentJob?.customer?.phone || currentJob?.recipientPhone;
   const addressText =
-    currentJob?.locationAddress || currentJob?.serviceAddress || 'GPS Coordinates Pinned';
+    currentJob?.locationAddress || currentJob?.serviceAddress || 'No address recorded';
+
+  const nextStep = {
+    PENDING: { label: 'Accept job', run: () => handleStatusAction('ACCEPTED') },
+    ACCEPTED: { label: 'I am on my way', run: () => handleStatusAction('EN_ROUTE') },
+    EN_ROUTE: { label: 'I have arrived', run: () => handleStatusAction('ON_SCENE') },
+    ON_SCENE: { label: 'Complete job', run: () => setIsPaymentModalOpen(true) },
+  }[currentStage];
+
+  const jobCode = (job: any) => job.jobCode || job.jobNumber || job.id.slice(0, 6);
 
   return (
-    <div className="flex flex-col gap-4 sm:gap-5 p-3 sm:p-5 max-w-6xl mx-auto">
-      {/* Top Bar: Back to Orders, GPS status & Live Sync */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => navigate('/technician')}
-            className="p-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 transition cursor-pointer"
-            title="Back to Orders"
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </button>
+    <div className="mx-auto max-w-2xl space-y-4">
+      <PageHeader
+        title="Live map"
+        className="max-sm:flex-row max-sm:items-center"
+        actions={
+          <Button size="lg" onClick={() => navigate('/technician')}>
+            <ArrowLeft className="size-4" />
+            My jobs
+          </Button>
+        }
+      />
 
-          <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 shrink-0">
-            <Radio className={`w-5 h-5 ${isTracking ? 'animate-pulse' : ''}`} />
-          </div>
-
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-base font-bold text-slate-900">Live Mission Radar</h1>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
-                {isTracking ? 'GPS Live' : 'GPS Standby'}
-              </span>
-              {isGeocoding && (
-                <span className="text-[11px] text-amber-600 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 flex items-center gap-1">
-                  <Loader2 className="w-3 h-3 animate-spin" /> Resolving Address Pin...
-                </span>
-              )}
-            </div>
-
-            <p className="text-xs text-slate-500 mt-0.5">
-              {distanceToJobMeters !== null
-                ? `Distance to destination: ${
-                    distanceToJobMeters > 1000
-                      ? `${(distanceToJobMeters / 1000).toFixed(2)} km`
-                      : `${distanceToJobMeters} m`
-                  }`
-                : destinationCoords
-                ? 'Destination pinned. Acquiring your live position...'
-                : 'Acquiring live coordinates with Dispatch...'}
-            </p>
-          </div>
-        </div>
-
-        {/* Multi-job selector if technician has multiple active jobs */}
-        <div className="flex items-center gap-3">
-          {activeJobs.length > 1 && (
-            <select
-              value={selectedJobId || currentJob?.id || ''}
-              onChange={(e) => handleSelectJob(e.target.value)}
-              className="px-3 py-2 text-xs font-bold border border-slate-200 rounded-xl bg-slate-50 text-slate-800 focus:outline-none cursor-pointer"
-            >
-              {activeJobs.map((j) => (
-                <option key={j.id} value={j.id}>
-                  #{j.jobCode || j.jobNumber || j.id.slice(0, 6)} - {j.status}
-                </option>
-              ))}
-            </select>
-          )}
-
-          {/* Auto-Status Geofence Toggle */}
-          <label className="flex items-center gap-2 cursor-pointer select-none bg-slate-50 px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-100 transition">
-            <input
-              type="checkbox"
-              checked={autoStatusEnabled}
-              onChange={(e) => setAutoStatusEnabled(e.target.checked)}
-              className="rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer"
-            />
-            <span className="text-xs font-semibold text-slate-700">
-              Auto Middle Stages (Move / Arrive)
-            </span>
-          </label>
-        </div>
-      </div>
+      {activeJobs.length > 1 && (
+        <Select
+          aria-label="Job on the map"
+          value={selectedJobId || currentJob?.id || ''}
+          onChange={(e) => handleSelectJob(e.target.value)}
+        >
+          {activeJobs.map((j) => (
+            <option key={j.id} value={j.id}>
+              {jobCode(j)}: {STAGES[j.status as keyof typeof STAGES]?.label ?? 'In progress'}
+            </option>
+          ))}
+        </Select>
+      )}
 
       {gpsError && (!myLocation || gpsError.toLowerCase().includes('denied') || gpsError.toLowerCase().includes('permission')) && (
-        <div className="bg-amber-50 border border-amber-200 text-amber-800 px-4 py-2.5 rounded-xl text-xs flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0 text-amber-600" />
-          <span>GPS Notice: {gpsError}. Manual stage progression is enabled below.</span>
-        </div>
+        <p role="alert" className="text-sm text-red-700">
+          {gpsError} You can still change the status yourself.
+        </p>
       )}
 
-      {/* Interactive Map Section (Container always rendered in DOM so Mapbox initializes cleanly) */}
-      <div
-        className={
-          isFullScreen
-            ? 'fixed inset-0 z-50 bg-slate-950 flex flex-col'
-            : 'relative w-full h-[420px] rounded-2xl overflow-hidden border border-slate-200 shadow-sm bg-slate-900'
-        }
-      >
-        <div ref={containerRef} className="w-full h-full" style={{ minHeight: '420px' }} />
+      <div className="overflow-clip rounded-xl border border-slate-200 bg-white">
+        {/* The map container stays in the page while jobs load, so the map can start. */}
+        <div
+          className={
+            isFullScreen ? 'fixed inset-0 z-50 flex flex-col bg-white' : 'relative h-[420px] w-full overflow-hidden bg-slate-100'
+          }
+        >
+          <div ref={containerRef} className="w-full h-full" style={{ minHeight: '420px' }} />
 
-        {/* Loading overlay if jobs are still loading */}
-        {isLoading && (
-          <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-20">
-            <Loader2 className="w-8 h-8 text-emerald-500 animate-spin" />
+          {isLoading && (
+            <p role="status" className="absolute inset-0 z-20 flex items-center justify-center bg-white/80 text-sm text-slate-700">
+              Loading your jobs…
+            </p>
+          )}
+
+          <div className="absolute left-3 top-3 z-10 flex flex-col gap-2">
+            <Button
+              size="icon"
+              className="size-11"
+              onClick={() => setIsFullScreen((prev) => !prev)}
+              aria-label={isFullScreen ? 'Leave full screen' : 'Full screen map'}
+              title={isFullScreen ? 'Leave full screen' : 'Full screen map'}
+            >
+              {isFullScreen ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
+            </Button>
+            <Button
+              size="icon"
+              className="size-11"
+              onClick={handleCenterMyLocation}
+              aria-label="Show my location"
+              title="Show my location"
+            >
+              <LocateFixed className="size-4" />
+            </Button>
+            <Button
+              size="icon"
+              className="size-11"
+              onClick={handleFitBothLocations}
+              aria-label="Show me and the job"
+              title="Show me and the job"
+            >
+              <Navigation className="size-4" />
+            </Button>
           </div>
-        )}
 
-        {/* Floating Map Controls */}
-        <div className="absolute top-4 right-4 z-10 flex flex-col gap-2">
-          <button
-            type="button"
-            onClick={() => setIsFullScreen((prev) => !prev)}
-            className="p-2.5 bg-white/95 hover:bg-white text-slate-800 rounded-xl shadow-md border border-slate-200 transition flex items-center justify-center cursor-pointer"
-            title={isFullScreen ? 'Exit Full Screen' : 'Expand Full Map'}
-          >
-            {isFullScreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-          </button>
-
-          <button
-            type="button"
-            onClick={handleCenterMyLocation}
-            className="p-2.5 bg-white/95 hover:bg-white text-emerald-600 rounded-xl shadow-md border border-slate-200 transition flex items-center justify-center cursor-pointer"
-            title="Center My Location"
-          >
-            <LocateFixed className="w-4 h-4" />
-          </button>
-
-          <button
-            type="button"
-            onClick={handleFitBothLocations}
-            className="p-2.5 bg-white/95 hover:bg-white text-blue-600 rounded-xl shadow-md border border-slate-200 transition flex items-center justify-center cursor-pointer"
-            title="Fit Both My Location & Job"
-          >
-            <Navigation className="w-4 h-4" />
-          </button>
+          {isFullScreen && currentJob && (
+            <div className="absolute inset-x-3 bottom-3 z-10 mx-auto max-w-xl space-y-3 rounded-xl border border-slate-200 bg-white p-4 text-sm">
+              <div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="font-semibold tabular-nums text-slate-900">{jobCode(currentJob)}</span>
+                  <StatusDot {...STAGES[currentStage]} />
+                </div>
+                <p className="mt-1 break-words font-semibold text-slate-900">{addressText}</p>
+                <p className="text-slate-700">{customerName}</p>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <Button size="lg" onClick={() => setIsDetailModalOpen(true)}>
+                  Details
+                </Button>
+                <Button size="lg" onClick={() => setIsFullScreen(false)}>
+                  Smaller map
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
 
-        {/* Floating Bottom Status Bar inside Fullscreen Map */}
-        {isFullScreen && currentJob && (
-          <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-10 w-[92%] max-w-xl bg-white/95 backdrop-blur-md p-4 rounded-2xl shadow-xl border border-slate-200 flex items-center justify-between gap-4">
-            <div className="min-w-0">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-600 block">
-                #{currentJob.jobCode || currentJob.jobNumber || currentJob.id.slice(0, 6)} • {currentStage}
-              </span>
-              <h3 className="text-sm font-bold text-slate-900 truncate">
-                {customerName}
-              </h3>
-              <p className="text-xs text-slate-500 truncate">
-                {addressText}
-              </p>
-            </div>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-slate-200 px-4 py-3 text-sm text-slate-700 sm:px-5">
+          <StatusDot status={isTracking ? 'ACTIVE' : 'INACTIVE'} label={isTracking ? 'Location on' : 'Location off'} />
+          <span>
+            {isGeocoding
+              ? 'Finding the address…'
+              : distanceToJobMeters !== null
+              ? `${
+                  distanceToJobMeters > 1000
+                    ? `${(distanceToJobMeters / 1000).toFixed(2)} km`
+                    : `${distanceToJobMeters} m`
+                } to the job`
+              : 'Waiting for your location'}
+          </span>
+        </div>
 
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => setIsDetailModalOpen(true)}
-                className="px-3 py-2 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl transition cursor-pointer"
+        {currentJob ? (
+          <div className="space-y-4 border-t border-slate-200 p-4 text-sm leading-5 text-slate-700 sm:px-5">
+            <div className="flex items-center justify-between gap-3">
+              <span className="font-semibold tabular-nums text-slate-900">{jobCode(currentJob)}</span>
+              <StatusDot {...STAGES[currentStage]} />
+            </div>
+            <div>
+              <p className="break-words text-base font-semibold leading-6 text-slate-900">{addressText}</p>
+              <p className="mt-2 font-semibold text-slate-900">{customerName}</p>
+              {currentJob.serviceType && <p>{currentJob.serviceType}</p>}
+            </div>
+            {customerPhone && (
+              <a href={`tel:${customerPhone}`} className="btn-secondary btn-lg w-full tabular-nums">
+                Call {customerPhone}
+              </a>
+            )}
+            <label className="flex min-h-11 cursor-pointer items-center gap-3">
+              <input
+                type="checkbox"
+                checked={autoStatusEnabled}
+                onChange={(e) => setAutoStatusEnabled(e.target.checked)}
+                className="size-5 shrink-0"
+              />
+              Change my status by itself when I set off and when I arrive
+            </label>
+            <div className="space-y-2">
+              <Button
+                variant="primary"
+                size="lg"
+                className="min-h-12 w-full text-base"
+                disabled={isUpdatingStatus}
+                onClick={nextStep.run}
               >
+                {nextStep.label}
+              </Button>
+              <Button size="lg" className="w-full" onClick={() => setIsDetailModalOpen(true)}>
                 Details
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsFullScreen(false)}
-                className="px-3 py-2 text-xs font-semibold bg-slate-900 text-white rounded-xl cursor-pointer"
-              >
-                Minimize
-              </button>
+              </Button>
             </div>
           </div>
+        ) : (
+          <p className="border-t border-slate-200 px-4 py-8 text-center text-sm text-slate-600">
+            You have no jobs right now.
+          </p>
         )}
       </div>
 
-      {/* Active Job Card & Smart Action Pipeline */}
-      {currentJob ? (
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex flex-col gap-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-            <div className="flex items-center gap-2">
-              <span className="px-2.5 py-1 rounded-md text-xs font-bold bg-slate-100 text-slate-800 font-mono">
-                #{currentJob.jobCode || currentJob.jobNumber || currentJob.id.slice(0, 8)}
-              </span>
-              <span className="px-2.5 py-1 rounded-md text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                {currentJob.serviceType || 'Roadside'}
-              </span>
-
-              {/* Show More Details Trigger Button */}
-              <button
-                type="button"
-                onClick={() => setIsDetailModalOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition border border-slate-200 cursor-pointer"
-              >
-                <Eye className="w-3.5 h-3.5 text-emerald-600" />
-                Show More Details
-              </button>
-            </div>
-
-            <div className="flex items-center gap-2 text-xs font-semibold text-slate-600">
-              <span>Status:</span>
-              <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">
-                {currentStage}
-              </span>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <h2 className="text-lg font-bold text-slate-900">{customerName}</h2>
-              {customerPhone && (
-                <a
-                  href={`tel:${customerPhone}`}
-                  className="inline-flex items-center gap-1.5 text-xs text-slate-600 hover:text-emerald-600 mt-1 transition"
-                >
-                  <Phone className="w-3.5 h-3.5 text-slate-400" />
-                  {customerPhone}
-                </a>
-              )}
-
-              <div className="mt-3 flex items-start gap-2 text-xs text-slate-700 bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-                <MapPin className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
-                <span>{addressText}</span>
-              </div>
-            </div>
-
-            {/* Smart Dynamic Action Pipeline */}
-            <div className="flex flex-col justify-end gap-2">
-              {/* Step 1: Start (Manual) -> Accept Job (sets status to ACCEPTED) */}
-              {currentStage === 'PENDING' && (
-                <button
-                  type="button"
-                  disabled={isUpdatingStatus}
-                  onClick={() => handleStatusAction('ACCEPTED')}
-                  className="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-                >
-                  {isUpdatingStatus ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <CheckCircle2 className="w-4 h-4" />
-                  )}
-                  Accept Job &amp; Start Live Tracking
-                </button>
-              )}
-
-              {/* Step 2: Middle 1 (Auto or Manual Fallback) -> En Route */}
-              {currentStage === 'ACCEPTED' && (
-                <button
-                  type="button"
-                  disabled={isUpdatingStatus}
-                  onClick={() => handleStatusAction('EN_ROUTE')}
-                  className="w-full py-3.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-                >
-                  {isUpdatingStatus ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Navigation className="w-4 h-4" />
-                  )}
-                  Job Accepted — Start Moving (Auto En-Route)
-                </button>
-              )}
-
-              {/* Step 3: Middle 2 (Auto or Manual Fallback) -> Arrived On Scene */}
-              {currentStage === 'EN_ROUTE' && (
-                <button
-                  type="button"
-                  disabled={isUpdatingStatus}
-                  onClick={() => handleStatusAction('ON_SCENE')}
-                  className="w-full py-3.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-                >
-                  {isUpdatingStatus ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <ShieldCheck className="w-4 h-4" />
-                  )}
-                  En Route — Approaching Job (Auto Arrived &lt;150m)
-                </button>
-              )}
-
-              {/* Step 4: End (Manual & Amount Required) -> Enter Amount & Complete Job */}
-              {currentStage === 'ON_SCENE' && (
-                <button
-                  type="button"
-                  disabled={isUpdatingStatus}
-                  onClick={() => setIsPaymentModalOpen(true)}
-                  className="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-                >
-                  <DollarSign className="w-4 h-4" />
-                  Arrived On Scene — Enter Amount &amp; Complete Job
-                </button>
-              )}
-
-              <p className="text-[11px] text-center text-slate-500">
-                {currentStage === 'ON_SCENE'
-                  ? 'Final completion requires entering payment amount.'
-                  : autoStatusEnabled
-                  ? 'Live GPS Auto-Status active: En-Route and Arrived update automatically as you move.'
-                  : 'Manual mode: Click the button above to advance status.'}
-              </p>
-            </div>
-          </div>
-        </div>
-      ) : (
-        <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500 text-sm">
-          No active jobs assigned right now. Your live GPS map is ready and standing by.
-        </div>
-      )}
-
-      {/* Show More Details Modal */}
       {currentJob && (
         <TechnicianJobDetailModal
           isOpen={isDetailModalOpen}
@@ -722,7 +583,6 @@ export const TechnicianLiveTrackPage: React.FC = () => {
         />
       )}
 
-      {/* Reuses existing TechnicianPaymentModal for entering final amount & completing */}
       {currentJob && (
         <TechnicianPaymentModal
           isOpen={isPaymentModalOpen}

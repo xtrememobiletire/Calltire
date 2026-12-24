@@ -63,6 +63,13 @@ export interface JobReconciliationRecord {
   expenseStatedAt?: string;
 }
 
+export interface DriverCashHolding {
+  driverId: string | null;
+  driverName: string;
+  jobCount: number;
+  cashCents: number;
+}
+
 export interface ReconciliationResponse {
   success: boolean;
   data: JobReconciliationRecord[];
@@ -115,13 +122,8 @@ export const accountingService = {
     return res.data.data;
   },
 
-  async getCashLedger(params?: { driverId?: string }) {
-    const res = await api.get('/accounting/cash-ledger', { params });
-    return res.data.data || [];
-  },
-
-  async verifyCashTransaction(id: string) {
-    const res = await api.patch(`/accounting/cash-ledger/${id}/verify`);
+  async getCashOnHand(countryCode: string): Promise<DriverCashHolding[]> {
+    const res = await api.get('/accounting/cash-on-hand', { params: { countryCode } });
     return res.data.data;
   },
 

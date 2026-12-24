@@ -285,7 +285,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false }: Sideba
             />
             {(!isCollapsed || isOpen) && (
               <div className="min-w-0">
-                <span className="inline-block px-2 py-0.5 rounded-md bg-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-700 border border-slate-200 font-mono">
+                <span className="inline-block px-2 py-0.5 rounded-md bg-slate-100 text-xs font-bold uppercase tracking-wider text-slate-700 border border-slate-200 font-mono whitespace-nowrap">
                   {country} ({currencySymbol})
                 </span>
               </div>
@@ -334,7 +334,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false }: Sideba
                         <span className="truncate tracking-tight flex-1">{item.label}</span>
                         {badgeCount > 0 && (
                           <span
-                            className={`font-mono text-[10px] font-bold px-2 py-0.5 rounded-full shadow-2xs border ${
+                            className={`font-mono text-xs font-bold px-2 py-0.5 rounded-full shadow-2xs border whitespace-nowrap ${
                               item.path === '/invoices'
                                 ? 'bg-rose-50 text-rose-700 border-rose-200'
                                 : item.path === '/bookings'
@@ -378,7 +378,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false }: Sideba
                 <p className="text-xs font-bold text-slate-800 truncate">
                   {user?.firstName || 'User'} {user?.lastName || ''}
                 </p>
-                <p className="text-[10px] text-slate-500 uppercase font-semibold">
+                <p className="text-xs text-slate-500 font-semibold">
                   {user?.role || 'OPERATOR'}
                 </p>
               </div>

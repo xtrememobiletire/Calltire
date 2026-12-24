@@ -1,5 +1,6 @@
 import React from 'react';
 import { Globe } from 'lucide-react';
+import Select from '../ui/Select';
 
 interface ServiceTimezoneSelectorProps {
   value: string;
@@ -36,10 +37,9 @@ export const ServiceTimezoneSelector: React.FC<ServiceTimezoneSelectorProps> = (
         </label>
       )}
       <div className="relative">
-        <select
+        <Select
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="w-full text-xs font-medium px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-800 hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-red-500/20 cursor-pointer shadow-2xs"
         >
           {COMMON_TIMEZONES.map((tz) => (
             <option key={tz.value} value={tz.value}>
@@ -49,7 +49,7 @@ export const ServiceTimezoneSelector: React.FC<ServiceTimezoneSelectorProps> = (
           {!COMMON_TIMEZONES.some((t) => t.value === value) && (
             <option value={value}>{value}</option>
           )}
-        </select>
+        </Select>
       </div>
     </div>
   );

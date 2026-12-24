@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import PageHeader from '../components/ui/PageHeader';
 import InboundIntakeForm from '../components/pages/inbound/InboundIntakeForm';
+import { REGIONS } from '../constants/regions';
 import { useTenant } from '../context/TenantContext';
 import { useSocket } from '../context/SocketContext';
 import { jobService } from '../services/jobService';
@@ -56,7 +57,7 @@ export default function Inbound() {
     setFormCountry((country as any) || 'CA');
   }, [country]);
 
-  const effectiveCurrency = formCountry === 'US' ? '$' : formCountry === 'UK' ? '£' : '$';
+  const effectiveCurrency = REGIONS[formCountry].symbol;
   const effectiveTaxRate = formCountry === 'CA' ? 0.13 : formCountry === 'UK' ? 0.20 : 0.08;
 
   const [isBooking, setIsBooking] = useState(false);
@@ -74,18 +75,18 @@ export default function Inbound() {
   // Direct Book Job Ticket into Dispatch Queue
   const handleDirectBookJob = async () => {
     if (!callerPhone || !serviceAddress) {
-      toast.error('Customer phone and breakdown address are required');
+      toast.error("Enter the caller's phone number and the breakdown address");
       return;
     }
 
     const phoneValidation = validateAndNormalizePhone(callerPhone, formCountry);
     if (!phoneValidation.isValid) {
-      toast.error(phoneValidation.error || 'Please enter a valid phone number');
+      toast.error(phoneValidation.error || 'Enter a valid phone number');
       return;
     }
 
     if (serviceItems.length === 0) {
-      toast.error('Please add at least one service item to the ticket');
+      toast.error('Add at least one service');
       return;
     }
 
@@ -144,7 +145,7 @@ export default function Inbound() {
         },
       });
 
-      toast.success('Job ticket created & dispatched successfully');
+      toast.success('Job created');
       setCallerPhone('');
       setCallerName('');
       setServiceAddress('');
@@ -168,74 +169,69 @@ export default function Inbound() {
         },
       ]);
     } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Failed to create dispatch ticket');
+      toast.error(err?.response?.data?.message || 'Could not create the job. Try again.');
     } finally {
       setIsBooking(false);
     }
   };
 
   return (
-    <div className="space-y-4">
-      <PageHeader
-        title="Inbound Hotline"
-        subtitle={`Live call intake & dispatch triage (${country})`}
-      />
+    <div className="mx-auto max-w-3xl">
+      <PageHeader title="Roadside intake" subtitle="Take a call and create the job." />
 
-      <div className="max-w-4xl mx-auto">
-        <InboundIntakeForm
-          countryCode={formCountry}
-          onCountryChange={(c) => {
-            setFormCountry(c);
-            setServiceAddress('');
-            setServiceCoords({ latitude: null, longitude: null });
-            setCallerPhone('');
-          }}
-          callerPhone={callerPhone}
-          setCallerPhone={setCallerPhone}
-          callerName={callerName}
-          setCallerName={setCallerName}
-          leadSource={leadSource}
-          setLeadSource={setLeadSource}
-          serviceAddress={serviceAddress}
-          setServiceAddress={setServiceAddress}
-          onSelectLocation={(loc: GeocodeLocation) => {
-            setServiceCoords({
-              latitude: loc.latitude,
-              longitude: loc.longitude,
-              timezone: loc.timezone,
-            });
-          }}
-          vehicleMakeModel={vehicleMakeModel}
-          setVehicleMakeModel={setVehicleMakeModel}
-          tireSize={tireSize}
-          setTireSize={setTireSize}
-          serviceItems={serviceItems}
-          setServiceItems={setServiceItems}
-          isTaxIncluded={isTaxIncluded}
-          setIsTaxIncluded={setIsTaxIncluded}
-          currencySymbol={effectiveCurrency}
-          taxRate={effectiveTaxRate}
-          urgency={urgency}
-          setUrgency={setUrgency}
-          arrivalWindow={arrivalWindow}
-          setArrivalWindow={setArrivalWindow}
-          timezone={serviceCoords.timezone}
-          notes={notes}
-          setNotes={setNotes}
-          addressNotes={addressNotes}
-          setAddressNotes={setAddressNotes}
-          upfrontAmountDollars={upfrontAmountDollars}
-          setUpfrontAmountDollars={setUpfrontAmountDollars}
-          upfrontReceiptUrl={upfrontReceiptUrl}
-          setUpfrontReceiptUrl={setUpfrontReceiptUrl}
-          tireCount={tireCount}
-          setTireCount={setTireCount}
-          isProvisionAccount={isProvisionAccount}
-          setIsProvisionAccount={setIsProvisionAccount}
-          isBooking={isBooking}
-          onSubmitBooking={handleDirectBookJob}
-        />
-      </div>
+      <InboundIntakeForm
+        countryCode={formCountry}
+        onCountryChange={(c) => {
+          setFormCountry(c);
+          setServiceAddress('');
+          setServiceCoords({ latitude: null, longitude: null });
+          setCallerPhone('');
+        }}
+        callerPhone={callerPhone}
+        setCallerPhone={setCallerPhone}
+        callerName={callerName}
+        setCallerName={setCallerName}
+        leadSource={leadSource}
+        setLeadSource={setLeadSource}
+        serviceAddress={serviceAddress}
+        setServiceAddress={setServiceAddress}
+        onSelectLocation={(loc: GeocodeLocation) => {
+          setServiceCoords({
+            latitude: loc.latitude,
+            longitude: loc.longitude,
+            timezone: loc.timezone,
+          });
+        }}
+        vehicleMakeModel={vehicleMakeModel}
+        setVehicleMakeModel={setVehicleMakeModel}
+        tireSize={tireSize}
+        setTireSize={setTireSize}
+        serviceItems={serviceItems}
+        setServiceItems={setServiceItems}
+        isTaxIncluded={isTaxIncluded}
+        setIsTaxIncluded={setIsTaxIncluded}
+        currencySymbol={effectiveCurrency}
+        taxRate={effectiveTaxRate}
+        urgency={urgency}
+        setUrgency={setUrgency}
+        arrivalWindow={arrivalWindow}
+        setArrivalWindow={setArrivalWindow}
+        timezone={serviceCoords.timezone}
+        notes={notes}
+        setNotes={setNotes}
+        addressNotes={addressNotes}
+        setAddressNotes={setAddressNotes}
+        upfrontAmountDollars={upfrontAmountDollars}
+        setUpfrontAmountDollars={setUpfrontAmountDollars}
+        upfrontReceiptUrl={upfrontReceiptUrl}
+        setUpfrontReceiptUrl={setUpfrontReceiptUrl}
+        tireCount={tireCount}
+        setTireCount={setTireCount}
+        isProvisionAccount={isProvisionAccount}
+        setIsProvisionAccount={setIsProvisionAccount}
+        isBooking={isBooking}
+        onSubmitBooking={handleDirectBookJob}
+      />
     </div>
   );
 }

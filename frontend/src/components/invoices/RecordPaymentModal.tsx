@@ -1,8 +1,22 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { CreditCard, Loader2, CheckCircle2 } from 'lucide-react';
 import { useRecordPayment, useRecordFleetLumpSumPayment } from '../../hooks/useInvoices';
-import { useTenant } from '../../context/TenantContext';
+import Button from '../ui/Button';
+import Input from '../ui/Input';
+import Select from '../ui/Select';
+import Dialog from '../ui/Dialog';
+import { Field } from './InvoiceFields';
+import { formatCents, recordSymbol } from './invoiceDisplay';
+
+const PAYMENT_METHODS = [
+  { id: 'E_TRANSFER', label: 'E-transfer' },
+  { id: 'POS', label: 'Card machine (POS)' },
+  { id: 'CASH', label: 'Cash' },
+  { id: 'MOTO', label: 'Card over the phone (MOTO)' },
+  { id: 'STRIPE', label: 'Stripe online' },
+] as const;
+
+type PaymentMethod = (typeof PAYMENT_METHODS)[number]['id'];
 
 interface RecordPaymentModalProps {
   isOpen: boolean;
@@ -24,14 +38,7 @@ export default function RecordPaymentModal({
   onSuccess,
 }: RecordPaymentModalProps) {
   const isLumpSum = !!fleet && !invoice;
-  const { currencySymbol: tenantCurrencySymbol } = useTenant();
-  const currencySymbol = invoice?.currency === 'GBP'
-    ? '£'
-    : invoice?.currency === 'USD'
-    ? '$'
-    : (invoice?.countryCode === 'CA' || fleet?.countryCode === 'CA')
-    ? 'CA$'
-    : tenantCurrencySymbol || '$';
+  const currencySymbol = recordSymbol(invoice ?? fleet);
 
   const maxAmountCents = invoice
     ? (invoice.balanceDueCents > 0 ? invoice.balanceDueCents : invoice.totalCents)
@@ -40,7 +47,7 @@ export default function RecordPaymentModal({
   const [amountInput, setAmountInput] = useState<string>(
     invoice ? (maxAmountCents / 100).toFixed(2) : ''
   );
-  const [paymentMethod, setPaymentMethod] = useState<'E_TRANSFER' | 'POS' | 'CASH' | 'MOTO' | 'STRIPE'>('E_TRANSFER');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('E_TRANSFER');
   const [referenceId, setReferenceId] = useState('');
   const [notes, setNotes] = useState('');
 
@@ -112,158 +119,78 @@ export default function RecordPaymentModal({
   const isPending = recordPaymentMutation.isPending || recordLumpSumMutation.isPending;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
-        {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 bg-slate-50 border-b border-slate-200">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100">
-              <CreditCard className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="text-sm font-bold text-slate-900">
-                {isLumpSum ? 'Record Fleet Lump-Sum Payment' : 'Record Invoice Payment'}
-              </h3>
-              <p className="text-xs text-slate-500 font-mono">
-                {isLumpSum ? fleet.companyName : invoice?.invoiceNumber}
-              </p>
-            </div>
+    <Dialog
+      title={isLumpSum ? 'Record fleet payment' : 'Record payment'}
+      description={isLumpSum ? fleet.companyName : invoice?.invoiceNumber}
+      onClose={onClose}
+      busy={isPending}
+      className="max-w-md"
+    >
+      <form onSubmit={handleSubmit}>
+        {invoice && (
+          <div className="flex items-center justify-between gap-4 border-b border-slate-200 px-4 py-3 sm:px-5">
+            <dl>
+              <dt className="text-[13px] text-slate-600">Amount due</dt>
+              <dd className="text-lg font-semibold tabular-nums text-slate-900">
+                {formatCents(maxAmountCents, currencySymbol)}
+              </dd>
+            </dl>
+            <Button onClick={() => setAmountInput((maxAmountCents / 100).toFixed(2))} className="min-h-11 sm:min-h-9">
+              Use full amount
+            </Button>
           </div>
-          <button
-            onClick={onClose}
-            className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition-colors"
-          >
-            ✕
-          </button>
+        )}
+        {isLumpSum && (
+          <p className="border-b border-slate-200 px-4 py-3 text-[13px] leading-5 text-slate-600 sm:px-5">
+            The payment goes to this fleet's unpaid invoices, earliest due date first. Any amount above what the fleet owes
+            is not recorded.
+          </p>
+        )}
+
+        <div className="space-y-4 px-4 py-4 sm:px-5">
+          <Field label={`Amount received (${currencySymbol})`}>
+            <Input
+              type="number"
+              step="0.01"
+              min="0.01"
+              required
+              value={amountInput}
+              onChange={(e) => setAmountInput(e.target.value)}
+              placeholder="0.00"
+              className="tabular-nums"
+            />
+          </Field>
+          <Field label="Payment method">
+            <Select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}>
+              {PAYMENT_METHODS.map(({ id, label }) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Reference or check number (optional)">
+            <Input
+              type="text"
+              value={referenceId}
+              onChange={(e) => setReferenceId(e.target.value)}
+              placeholder="e.g. Interac ref 10924"
+            />
+          </Field>
+          <Field label="Internal note (optional)">
+            <Input type="text" value={notes} onChange={(e) => setNotes(e.target.value)} />
+          </Field>
         </div>
 
-        {/* Form Body */}
-        <form onSubmit={handleSubmit}>
-          <div className="p-5 space-y-4 text-xs">
-            {/* Context Info */}
-            {invoice && (
-              <div className="bg-slate-50 rounded-xl p-3 border border-slate-200/80 flex justify-between items-center">
-                <div>
-                  <span className="text-slate-500 font-medium">Outstanding Balance:</span>
-                  <div className="text-sm font-bold text-slate-900 font-mono">
-                    {currencySymbol}{((invoice.balanceDueCents > 0 ? invoice.balanceDueCents : invoice.totalCents) / 100).toFixed(2)}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setAmountInput((maxAmountCents / 100).toFixed(2))}
-                  className="px-2.5 py-1 text-[11px] font-bold text-blue-600 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors"
-                >
-                  Pay Full Balance
-                </button>
-              </div>
-            )}
-
-            {isLumpSum && (
-              <div className="bg-slate-50 rounded-xl p-3 border border-slate-200/80">
-                <span className="text-slate-500 font-medium">FIFO Allocation:</span>
-                <p className="text-[11px] text-slate-600 mt-1">
-                  Payment will automatically be applied to oldest unpaid invoices for <strong>{fleet.companyName}</strong> until depleted.
-                </p>
-              </div>
-            )}
-
-            {/* Payment Amount */}
-            <div>
-              <label className="font-semibold text-slate-700 block mb-1.5">Payment Amount ({currencySymbol})</label>
-              <input
-                type="number"
-                step="0.01"
-                min="0.01"
-                required
-                value={amountInput}
-                onChange={(e) => setAmountInput(e.target.value)}
-                placeholder="0.00"
-                className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-sm"
-              />
-            </div>
-
-            {/* Payment Method */}
-            <div>
-              <label className="font-semibold text-slate-700 block mb-1.5">Payment Method</label>
-              <div className="grid grid-cols-3 gap-2">
-                {[
-                  { id: 'E_TRANSFER', label: 'E-Transfer' },
-                  { id: 'POS', label: 'POS Terminal' },
-                  { id: 'CASH', label: 'Cash' },
-                  { id: 'MOTO', label: 'Card (MOTO)' },
-                  { id: 'STRIPE', label: 'Stripe Online' },
-                ].map((m) => (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => setPaymentMethod(m.id as any)}
-                    className={`py-2 px-2.5 rounded-xl border font-semibold text-center transition-all ${
-                      paymentMethod === m.id
-                        ? 'bg-blue-50 border-blue-300 text-blue-700'
-                        : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
-                    }`}
-                  >
-                    {m.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Reference ID */}
-            <div>
-              <label className="font-semibold text-slate-700 block mb-1.5">Reference ID / Check # (Optional)</label>
-              <input
-                type="text"
-                value={referenceId}
-                onChange={(e) => setReferenceId(e.target.value)}
-                placeholder="e.g. Interac Ref #10924 or Check #4412"
-                className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-xs"
-              />
-            </div>
-
-            {/* Notes */}
-            <div>
-              <label className="font-semibold text-slate-700 block mb-1.5">Internal Notes (Optional)</label>
-              <input
-                type="text"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="Audit notes or accountant memo"
-                className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-xs"
-              />
-            </div>
-          </div>
-
-          {/* Footer */}
-          <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2.5">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isPending}
-              className="px-5 py-2 bg-emerald-600 text-white rounded-xl text-xs font-semibold hover:bg-emerald-700 transition-colors shadow-xs flex items-center gap-1.5 disabled:opacity-50"
-            >
-              {isPending ? (
-                <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  Recording...
-                </>
-              ) : (
-                <>
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  Apply Payment
-                </>
-              )}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <div className="flex justify-end gap-2 border-t border-slate-200 px-4 py-3 sm:px-5">
+          <Button onClick={onClose} disabled={isPending} className="min-h-11 sm:min-h-9">
+            Cancel
+          </Button>
+          <Button type="submit" disabled={isPending} variant="primary" className="min-h-11 sm:min-h-9">
+            {isPending ? 'Recording' : 'Record payment'}
+          </Button>
+        </div>
+      </form>
+    </Dialog>
   );
 }

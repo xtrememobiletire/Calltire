@@ -7,6 +7,7 @@ import { COUNTRY_REGIONS, type CountryCode } from '../../constants/regions';
 import { toast } from 'sonner';
 import { userService } from '../../services/userService';
 import NotificationDrawer from '../common/NotificationDrawer';
+import Button from '../ui/Button';
 
 interface TopNavProps {
   onMobileMenuClick: () => void;
@@ -51,7 +52,7 @@ export default function TopNav({
           </button>
 
           {/* Socket live indicator */}
-          <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-50 border border-slate-200">
+          <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-50 border border-slate-200">
             <span className={`w-2 h-2 rounded-full ${isConnected ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`} />
             <span className="text-slate-600">{isConnected ? 'Live Dispatch' : 'Connecting...'}</span>
           </div>
@@ -68,7 +69,7 @@ export default function TopNav({
           >
             <Bell className="w-4 h-4" />
             {unreadCount > 0 && (
-              <span className="absolute top-1 right-1 flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-red-600 text-white text-[9px] font-black animate-pulse">
+              <span className="absolute top-1 right-1 flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-red-600 text-white text-xs font-black animate-pulse">
                 {unreadCount > 9 ? '9+' : unreadCount}
               </span>
             )}
@@ -149,7 +150,7 @@ export default function TopNav({
               <p className="text-xs font-bold text-slate-800 leading-none truncate max-w-[100px]">
                 {user?.firstName || 'Operator'}
               </p>
-              <p className="text-[10px] text-slate-400 uppercase font-semibold leading-tight mt-0.5">
+              <p className="text-xs text-slate-400 font-semibold leading-tight mt-0.5">
                 {user?.role || 'DISPATCHER'}
               </p>
             </div>
@@ -178,22 +179,22 @@ export default function TopNav({
                   <p className="font-bold text-slate-900 text-sm">
                     {user?.firstName} {user?.lastName}
                   </p>
-                  <p className="text-slate-400 truncate text-[11px] font-mono mt-0.5">{user?.email}</p>
-                  <span className="inline-block mt-1.5 px-2 py-0.5 rounded bg-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-600">
+                  <p className="text-slate-400 truncate text-xs font-mono mt-0.5">{user?.email}</p>
+                  <span className="inline-block mt-1.5 px-2 py-0.5 rounded bg-slate-100 text-xs font-bold text-slate-600 whitespace-nowrap">
                     {user?.role} • {country}
                   </span>
                 </div>
-                <button
+                <Button
                   type="button"
                   onClick={() => {
                     setIsUserMenuOpen(false);
                     logout();
                   }}
-                  className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold transition border border-rose-200 cursor-pointer"
+                  className="w-full"
                 >
                   <LogOut className="w-4 h-4" />
                   <span>Sign Out</span>
-                </button>
+                </Button>
               </div>
             </>
           )}

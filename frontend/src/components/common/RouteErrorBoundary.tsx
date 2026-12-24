@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { RotateCw, AlertTriangle, Wifi } from 'lucide-react';
+import Button from '../ui/Button';
 
 interface Props {
   children: ReactNode;
@@ -91,23 +92,22 @@ export class RouteErrorBoundary extends Component<Props, State> {
                 : (this.state.error?.message || 'A component update failed to load. Please try again or reload the page.')}
             </p>
             <div className="flex items-center justify-center gap-2 pt-1">
-              <button
+              <Button
                 type="button"
                 onClick={this.handleTryAgain}
                 disabled={this.state.isRetrying}
-                className="btn-secondary text-xs py-2 px-3 flex items-center gap-1.5"
               >
                 <RotateCw size={12} className={this.state.isRetrying ? 'animate-spin' : ''} />
                 <span>{this.state.isRetrying ? 'Reconnecting...' : 'Try Again'}</span>
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 onClick={() => window.location.reload()}
-                className="btn-primary text-xs py-2 px-4 flex items-center gap-1.5"
+                variant="primary"
               >
                 <RotateCw size={14} />
                 <span>Reload Application</span>
-              </button>
+              </Button>
             </div>
           </div>
         </div>

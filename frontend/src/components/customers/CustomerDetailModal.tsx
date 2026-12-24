@@ -17,6 +17,10 @@ import { formatDate } from '../../utils/date';
 import { useTenant } from '../../context/TenantContext';
 import { useUpdateCustomer } from '../../hooks/useCustomers';
 import { toast } from 'sonner';
+import Button from '../ui/Button';
+import Input from '../ui/Input';
+import Select from '../ui/Select';
+import Textarea from '../ui/Textarea';
 
 interface VehicleItem {
   id: string;
@@ -144,7 +148,7 @@ export default function CustomerDetailModal({
               <h3 className="text-base font-black tracking-tight text-white">
                 {customer.fullName || customer.name || 'Valued Customer'}
               </h3>
-              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border uppercase tracking-wide ${
+              <span className={`text-xs font-bold px-2 py-0.5 rounded-full border whitespace-nowrap ${
                 customer.customerType === 'MEMBERSHIP'
                   ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
                   : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
@@ -167,7 +171,7 @@ export default function CustomerDetailModal({
               )}
             </div>
             {customer.address && (
-              <div className="text-[11px] text-slate-400 flex items-center gap-1 pt-0.5">
+              <div className="text-xs text-slate-400 flex items-center gap-1 pt-0.5">
                 <MapPin size={11} className="text-slate-500" />
                 <span>{customer.address}</span>
               </div>
@@ -176,14 +180,14 @@ export default function CustomerDetailModal({
 
           <div className="flex items-center gap-3">
             <div className="text-right px-3 py-1.5 bg-slate-800/80 rounded-xl border border-slate-700/60">
-              <span className="text-[10px] uppercase font-bold text-slate-400 block">Lifetime Spend</span>
+              <span className="text-xs font-bold text-slate-400 block">Lifetime Spend</span>
               <strong className="text-sm font-black font-mono text-emerald-400">
                 {formatCurrency(centsToDollars(totalSpendCents), currencySymbol)}
               </strong>
             </div>
 
             <div className="text-right px-3 py-1.5 bg-slate-800/80 rounded-xl border border-slate-700/60">
-              <span className="text-[10px] uppercase font-bold text-slate-400 block">Total Jobs</span>
+              <span className="text-xs font-bold text-slate-400 block">Total Jobs</span>
               <strong className="text-sm font-black font-mono text-white">
                 {jobs.length}
               </strong>
@@ -212,38 +216,34 @@ export default function CustomerDetailModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">Full Name *</label>
-                <input
+                <Input
                   type="text"
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
-                  className="input-base"
                 />
               </div>
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">Phone Number *</label>
-                <input
+                <Input
                   type="text"
                   value={editPhone}
                   onChange={(e) => setEditPhone(e.target.value)}
-                  className="input-base font-mono"
                 />
               </div>
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">Email Address</label>
-                <input
+                <Input
                   type="email"
                   value={editEmail}
                   onChange={(e) => setEditEmail(e.target.value)}
-                  className="input-base"
                 />
               </div>
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">Home / Service Address</label>
-                <input
+                <Input
                   type="text"
                   value={editAddress}
                   onChange={(e) => setEditAddress(e.target.value)}
-                  className="input-base"
                 />
               </div>
             </div>
@@ -251,37 +251,34 @@ export default function CustomerDetailModal({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">Account Type</label>
-                <select
+                <Select
                   value={editCustomerType}
                   onChange={(e) => setEditCustomerType(e.target.value as any)}
-                  className="input-base"
                 >
                   <option value="RETAIL">Retail Motorist</option>
                   <option value="MEMBERSHIP">Membership Plan</option>
-                </select>
+                </Select>
               </div>
 
               {editCustomerType === 'MEMBERSHIP' && (
                 <>
                   <div>
                     <label className="block font-semibold text-slate-700 mb-1">Tier</label>
-                    <select
+                    <Select
                       value={editMembershipTier}
                       onChange={(e) => setEditMembershipTier(e.target.value as any)}
-                      className="input-base"
                     >
                       <option value="STANDARD">Standard</option>
                       <option value="GOLD">Gold</option>
                       <option value="PLATINUM">Platinum</option>
-                    </select>
+                    </Select>
                   </div>
                   <div>
                     <label className="block font-semibold text-slate-700 mb-1">Expiration</label>
-                    <input
+                    <Input
                       type="date"
                       value={editMembershipExpiresAt}
                       onChange={(e) => setEditMembershipExpiresAt(e.target.value)}
-                      className="input-base font-mono"
                     />
                   </div>
                 </>
@@ -290,31 +287,30 @@ export default function CustomerDetailModal({
 
             <div>
               <label className="block font-semibold text-slate-700 mb-1">Notes</label>
-              <textarea
+              <Textarea
                 rows={2}
                 value={editNotes}
                 onChange={(e) => setEditNotes(e.target.value)}
-                className="textarea-base"
               />
             </div>
 
             <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">
-              <button
+              <Button
                 type="button"
                 onClick={() => setIsEditing(false)}
-                className="btn-secondary px-3 py-1.5"
+                size="sm"
               >
                 Cancel
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 onClick={handleSaveEdit}
                 disabled={updateCustomerMutation.isPending}
-                className="btn-primary px-4 py-1.5 flex items-center gap-1.5"
+                variant="primary"
               >
                 <Save size={13} />
                 <span>{updateCustomerMutation.isPending ? 'Saving...' : 'Save Changes'}</span>
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -355,7 +351,7 @@ export default function CustomerDetailModal({
               <div className="p-8 text-center bg-slate-50 rounded-2xl border border-slate-200">
                 <AlertCircle size={28} className="mx-auto text-slate-400 mb-2" />
                 <p className="text-xs font-bold text-slate-700">No work orders recorded yet</p>
-                <p className="text-[11px] text-slate-400 mt-0.5">Jobs booked for this customer will automatically appear here.</p>
+                <p className="text-xs text-slate-400 mt-0.5">Jobs booked for this customer will automatically appear here.</p>
               </div>
             ) : (
               jobs.map((job) => (
@@ -365,14 +361,14 @@ export default function CustomerDetailModal({
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono font-bold text-xs bg-white px-2 py-0.5 rounded border border-slate-300 text-slate-900">
+                      <span className="font-mono font-bold text-xs bg-white px-2 py-0.5 rounded border border-slate-300 text-slate-900 whitespace-nowrap">
                         #{job.jobCode || job.jobNumber}
                       </span>
-                      <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border ${getStatusBadgeClass(job.status)}`}>
+                      <span className={`text-xs font-bold px-2 py-0.5 rounded-full border whitespace-nowrap ${getStatusBadgeClass(job.status)}`}>
                         {job.status.replace('_', ' ')}
                       </span>
                       {job.urgency && (
-                        <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">
+                        <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 whitespace-nowrap">
                           {job.urgency}
                         </span>
                       )}
@@ -406,7 +402,7 @@ export default function CustomerDetailModal({
                   </div>
 
                   {job.problemNotes && (
-                    <p className="text-[11px] text-slate-500 italic bg-white p-2 rounded-lg border border-slate-200/80">
+                    <p className="text-xs text-slate-500 italic bg-white p-2 rounded-lg border border-slate-200/80">
                       "{job.problemNotes}"
                     </p>
                   )}
@@ -423,7 +419,7 @@ export default function CustomerDetailModal({
               <div className="p-8 text-center bg-slate-50 rounded-2xl border border-slate-200">
                 <Car size={28} className="mx-auto text-slate-400 mb-2" />
                 <p className="text-xs font-bold text-slate-700">No vehicles registered</p>
-                <p className="text-[11px] text-slate-400 mt-0.5">Vehicles serviced for this customer will automatically index here.</p>
+                <p className="text-xs text-slate-400 mt-0.5">Vehicles serviced for this customer will automatically index here.</p>
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -437,17 +433,17 @@ export default function CustomerDetailModal({
                         {v.year} {v.make} {v.model}
                       </span>
                       {v.licensePlate && (
-                        <span className="font-mono font-bold text-[10px] px-2 py-0.5 rounded bg-white border border-slate-300 text-slate-800">
+                        <span className="font-mono font-bold text-xs px-2 py-0.5 rounded bg-white border border-slate-300 text-slate-800 whitespace-nowrap">
                           {v.licensePlate}
                         </span>
                       )}
                     </div>
-                    <div className="text-[11px] text-slate-600 flex items-center justify-between">
-                      <span className="text-slate-400 font-bold uppercase text-[10px]">Tire Spec:</span>
+                    <div className="text-xs text-slate-600 flex items-center justify-between">
+                      <span className="text-slate-400 font-bold text-xs">Tire Spec:</span>
                       <strong className="text-slate-900 font-mono">{v.tireSize || 'TBD'}</strong>
                     </div>
                     {v.createdAt && (
-                      <div className="text-[10px] text-slate-400 pt-1 border-t border-slate-200/60">
+                      <div className="text-xs text-slate-400 pt-1 border-t border-slate-200/60">
                         Indexed: {formatDate(v.createdAt)}
                       </div>
                     )}

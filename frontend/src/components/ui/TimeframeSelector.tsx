@@ -48,7 +48,7 @@ export default function TimeframeSelector({
     <div
       role="group"
       aria-label="Select timeframe"
-      className={`inline-flex items-center p-1 bg-slate-100/90 hover:bg-slate-100 border border-slate-200 rounded-xl select-none transition-colors ${className}`}
+      className={`inline-flex flex-wrap items-center p-1 bg-slate-100/90 hover:bg-slate-100 border border-slate-200 rounded-xl select-none transition-colors ${className}`}
     >
       {TIMEFRAME_OPTIONS.map((opt) => {
         const Icon = opt.icon;

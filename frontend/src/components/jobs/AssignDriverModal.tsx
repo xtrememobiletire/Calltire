@@ -1,14 +1,22 @@
-import { useState, useMemo, useEffect, useRef } from 'react';
-import { Truck, Navigation, MapPin, Zap, Search, Edit2, X, Loader2, AlertCircle, Share2 } from 'lucide-react';
-import Modal from '../ui/Modal';
+import { useState, useMemo, useEffect, useId, useRef } from 'react';
+import { Search } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { userService, type UserItem } from '../../services/userService';
 import { useAssignDriver } from '../../hooks/useJobs';
 import { useMapbox, MAPBOX_TOKEN, DEFAULT_MAP_CENTER } from '../../hooks/useMapbox';
 import { jobService } from '../../services/jobService';
+import { estimateDrive } from '../../utils/geo';
+import { REGIONS, type RegionCode } from '../../constants/regions';
 import ExternalDispatchModal from './ExternalDispatchModal';
 import mapboxgl from 'mapbox-gl';
 import { toast } from 'sonner';
+import Button from '../ui/Button';
+import Dialog from '../ui/Dialog';
+import Input from '../ui/Input';
+import StatusDot from '../ui/StatusDot';
+import Tabs from '../ui/Tabs';
+import { cn } from '../../utils/cn';
+import { jobDecline } from './jobDisplay';
 
 interface AssignDriverModalProps {
   isOpen: boolean;
@@ -22,17 +30,16 @@ interface GeocodeSuggestion {
   center: [number, number]; // [lng, lat]
 }
 
-// Low-API Haversine distance calculation (Zero external API cost)
-function calculateDistanceKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
-  const R = 6371; // Earth's radius in km
-  const dLat = (lat2 - lat1) * (Math.PI / 180);
-  const dLon = (lon2 - lon1) * (Math.PI / 180);
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(lat1 * (Math.PI / 180)) * Math.cos(lat2 * (Math.PI / 180)) *
-    Math.sin(dLon / 2) * Math.sin(dLon / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return R * c;
+/** Known ETAs first, then drivers with no location, then drivers outside the region. */
+function dispatchRank(d: { etaMinutes: number | null; distanceKm: number | null; isOutOfRegion: boolean }): number {
+  if (d.etaMinutes !== null) return d.etaMinutes;
+  return d.isOutOfRegion ? 1e6 + (d.distanceKm ?? 0) : 1e5;
+}
+
+function driveTime(d: { etaMinutes: number | null; distanceKm: number | null; isOutOfRegion: boolean }): string {
+  if (d.isOutOfRegion) return `Outside the region, ${d.distanceKm} km away`;
+  if (d.etaMinutes !== null) return `About ${d.etaMinutes} min, ${d.distanceKm} km`;
+  return 'Location unknown';
 }
 
 /**
@@ -43,6 +50,7 @@ function calculateDistanceKm(lat1: number, lon1: number, lat2: number, lon2: num
 export default function AssignDriverModal({ isOpen, onClose, job }: AssignDriverModalProps) {
   const queryClient = useQueryClient();
   const assignDriverMutation = useAssignDriver();
+  const addressId = useId();
   const [activeJob, setActiveJob] = useState<any>(job);
   const isCompletedJob = activeJob?.status === 'COMPLETED' || activeJob?.status === 'CANCELLED';
   const [selectedDriverId, setSelectedDriverId] = useState<string>('');
@@ -68,7 +76,7 @@ export default function AssignDriverModal({ isOpen, onClose, job }: AssignDriver
   useEffect(() => {
     setActiveJob(job);
     if (job) {
-      setCurrentAddress(job.serviceAddress || job.locationAddress || 'Roadside Breakdown Location');
+      setCurrentAddress(job.serviceAddress || job.locationAddress || '');
       setCurrentLat(job.serviceLatitude ?? job.latitude ?? null);
       setCurrentLng(job.serviceLongitude ?? job.longitude ?? null);
       setIsEditingAddress(false);
@@ -88,24 +96,10 @@ export default function AssignDriverModal({ isOpen, onClose, job }: AssignDriver
   // 2. Compute driving distances and roadside ETAs using current address coordinates
   const rankedDrivers = useMemo(() => {
     return rawDrivers.map((drv) => {
-      let distanceKm: number | null = null;
-      let etaMinutes: number;
-      let isOutOfRegion = false;
-
-      if (currentLat !== null && currentLng !== null && drv.latitude && drv.longitude) {
-        const straightKm = calculateDistanceKm(currentLat, currentLng, drv.latitude, drv.longitude);
-        distanceKm = Math.round(straightKm * 1.3 * 10) / 10; // 1.3x road winding factor
-
-        if (distanceKm > 150) {
-          isOutOfRegion = true;
-          etaMinutes = 9999; // Deprioritize out-of-region / dummy coordinates
-        } else {
-          etaMinutes = Math.max(5, Math.round((distanceKm / 45) * 60) + 5); // 45 km/h urban speed + 5 min prep
-        }
-      } else {
-        // Fallback default regional ETA estimate if coordinates pending
-        etaMinutes = 25;
-      }
+      const { distanceKm, etaMinutes, isOutOfRegion } =
+        currentLat !== null && currentLng !== null && drv.latitude != null && drv.longitude != null
+          ? estimateDrive(currentLat, currentLng, drv.latitude, drv.longitude)
+          : { distanceKm: null, etaMinutes: null, isOutOfRegion: false };
 
       const isExternal =
         drv.assignedVehicle === 'EXTERNAL_CONTRACTOR' ||
@@ -118,7 +112,7 @@ export default function AssignDriverModal({ isOpen, onClose, job }: AssignDriver
         isOutOfRegion,
         isExternal,
       };
-    }).sort((a, b) => (a.etaMinutes ?? 999) - (b.etaMinutes ?? 999));
+    }).sort((a, b) => dispatchRank(a) - dispatchRank(b));
   }, [rawDrivers, currentLat, currentLng]);
 
   // Filtered drivers by local search and driverFilterType
@@ -203,9 +197,9 @@ export default function AssignDriverModal({ isOpen, onClose, job }: AssignDriver
       setSuggestions([]);
       queryClient.invalidateQueries({ queryKey: ['jobs'] });
       queryClient.invalidateQueries({ queryKey: ['fleet-jobs'] });
-      toast.success('Breakdown address updated & geocoded successfully!');
+      toast.success('Address updated');
     } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Failed to update address');
+      toast.error(err.response?.data?.message || 'Could not update the address. Try again.');
     } finally {
       setIsSavingAddress(false);
     }
@@ -225,27 +219,27 @@ export default function AssignDriverModal({ isOpen, onClose, job }: AssignDriver
     // Destination Marker (Red)
     if (currentLng && currentLat) {
       const destEl = document.createElement('div');
-      destEl.className = 'w-7 h-7 rounded-full bg-red-600 border-2 border-white shadow-lg flex items-center justify-center text-white';
+      destEl.className = 'w-7 h-7 rounded-full bg-red-600 border-2 border-white flex items-center justify-center text-white';
       destEl.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>';
 
       jobMarkerRef.current = new mapboxgl.Marker(destEl)
         .setLngLat([currentLng, currentLat])
-        .setPopup(new mapboxgl.Popup({ offset: 12 }).setText(`Breakdown: ${currentAddress}`))
+        .setPopup(new mapboxgl.Popup({ offset: 12 }).setText(`Job: ${currentAddress}`))
         .addTo(map);
 
       bounds.extend([currentLng, currentLat]);
       hasCoords = true;
     }
 
-    // Selected Driver Marker (Blue)
+    // Selected driver marker
     if (selectedDriver?.longitude && selectedDriver?.latitude) {
       const drvEl = document.createElement('div');
-      drvEl.className = 'w-7 h-7 rounded-full bg-blue-600 border-2 border-white shadow-lg flex items-center justify-center text-white';
+      drvEl.className = 'w-7 h-7 rounded-full bg-slate-900 border-2 border-white flex items-center justify-center text-white';
       drvEl.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>';
 
       driverMarkerRef.current = new mapboxgl.Marker(drvEl)
         .setLngLat([selectedDriver.longitude, selectedDriver.latitude])
-        .setPopup(new mapboxgl.Popup({ offset: 12 }).setText(`Technician: ${selectedDriver.fullName}`))
+        .setPopup(new mapboxgl.Popup({ offset: 12 }).setText(`Driver: ${selectedDriver.fullName}`))
         .addTo(map);
 
       bounds.extend([selectedDriver.longitude, selectedDriver.latitude]);
@@ -268,12 +262,12 @@ export default function AssignDriverModal({ isOpen, onClose, job }: AssignDriver
    */
   const handleAssign = async () => {
     if (isCompletedJob) {
-      toast.error(`Cannot dispatch driver: Job is ${activeJob?.status}`);
+      toast.error(`This job is ${activeJob?.status.toLowerCase()}, so its driver cannot be changed.`);
       return;
     }
 
     if (!selectedDriver) {
-      toast.error('Please select a driver to dispatch');
+      toast.error('Choose a driver first.');
       return;
     }
 
@@ -288,22 +282,24 @@ export default function AssignDriverModal({ isOpen, onClose, job }: AssignDriver
     }
 
     try {
-      const isOutOfRegion = Boolean((selectedDriver as any).isOutOfRegion);
-      const driverEtaMins = isOutOfRegion ? 30 : (selectedDriver.etaMinutes || 20);
+      const { isOutOfRegion, etaMinutes, distanceKm } = selectedDriver;
       await assignDriverMutation.mutateAsync({
         jobId: job.id,
         driverId: activeSelectedDriverId,
-        etaMinutes: driverEtaMins,
-        driverEstimatedArrivalAt: new Date(Date.now() + driverEtaMins * 60000).toISOString(),
+        etaMinutes: etaMinutes ?? undefined,
+        driverEstimatedArrivalAt:
+          etaMinutes !== null ? new Date(Date.now() + etaMinutes * 60000).toISOString() : undefined,
       });
       toast.success(
         isOutOfRegion
-          ? `Technician ${selectedDriver.fullName} dispatched (Driver GPS outside territory: ${(selectedDriver as any).distanceKm} km away)`
-          : `Technician ${selectedDriver.fullName} dispatched (~${driverEtaMins} min travel ETA)`
+          ? `${selectedDriver.fullName} assigned. They are outside the region, ${distanceKm} km away.`
+          : etaMinutes !== null
+          ? `${selectedDriver.fullName} assigned, about ${etaMinutes} min away`
+          : `${selectedDriver.fullName} assigned. Location unknown, so no arrival time.`
       );
       onClose();
     } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Failed to dispatch driver');
+      toast.error(err.response?.data?.message || 'Could not assign the driver. Try again.');
     }
   };
 
@@ -311,395 +307,231 @@ export default function AssignDriverModal({ isOpen, onClose, job }: AssignDriver
     return null;
   }
 
+  const decline = activeJob ? jobDecline(activeJob) : '';
+  const hasLink = Boolean(activeJob?.externalDispatchToken) && activeJob?.externalDispatchStatus !== 'DENIED';
+  const hasPosition = Boolean(currentLat && currentLng);
+
+  const startEditingAddress = () => {
+    setIsEditingAddress(true);
+    setAddressSearchInput(currentAddress);
+  };
+
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      title={`Dispatch Regional Technician • Job #${job?.jobNumber || job?.jobCode || ''}`}
-      maxWidth="max-w-6xl"
-    >
-      {isCompletedJob && (
-        <div className="mb-3 p-3 bg-amber-50 border border-amber-200 rounded-xl flex items-center justify-between text-amber-900 text-xs font-semibold">
-          <div className="flex items-center gap-2">
-            <AlertCircle size={15} className="text-amber-600 shrink-0" />
-            <span>Work order is {activeJob?.status} • Driver assignment and dispatch actions are locked.</span>
-          </div>
-          <span className="px-2 py-0.5 rounded bg-amber-200 text-amber-900 text-[10px] font-bold uppercase tracking-wider">
-            Read Only
-          </span>
-        </div>
-      )}
-
-      {/* 2-Column Balanced Dispatch Layout: Map Canvas + Drivers Sidebar */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 h-auto lg:h-[min(560px,calc(85dvh-110px))] min-h-[420px]">
-        {/* Left: Mapbox Canvas (lg: 6 cols - 50%) */}
-        <div className="lg:col-span-6 relative h-64 lg:h-full rounded-2xl overflow-hidden border border-slate-200 bg-slate-100 shadow-inner">
-          <div ref={containerRef} className="w-full h-full" />
-
-          {/* Apple Maps Style Floating Route & ETA Header */}
-          <div className="absolute top-3 left-3 right-3 z-20 flex flex-col sm:flex-row sm:items-start justify-between gap-2 pointer-events-none">
-            {/* Address Banner / Autofill Search Card */}
-            <div className="bg-white/95 backdrop-blur-md px-3.5 py-2.5 rounded-2xl shadow-xl border border-slate-200/90 pointer-events-auto max-w-full sm:max-w-[70%] relative transition-all">
+    <>
+      <Dialog
+        title={isCompletedJob ? 'Dispatch details' : 'Assign a driver'}
+        description={`${job.jobNumber || job.jobCode || ''}. Drivers in ${REGIONS[countryCode as RegionCode]?.name ?? countryCode}, nearest first.`}
+        onClose={onClose}
+        closeOnBackdrop
+        className="flex max-h-[calc(100dvh-1.5rem)] max-w-5xl flex-col overflow-hidden sm:max-h-[92dvh]"
+      >
+        <div className="min-h-0 flex-1 overflow-y-auto text-[13px] leading-5 text-slate-600 lg:grid lg:grow-0 lg:basis-144 lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden">
+          <div className="flex flex-col border-b border-slate-200 lg:min-h-0 lg:border-b-0 lg:border-r">
+            <div className="relative px-4 py-3 sm:px-5">
               {isEditingAddress ? (
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold text-slate-800 flex items-center gap-1.5">
-                      <Search size={12} className="text-red-600" />
-                      <span>Search & Verify Address (Mapbox Autofill)</span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsEditingAddress(false);
-                        setSuggestions([]);
-                      }}
-                      className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
-                      title="Cancel edit"
-                    >
-                      <X size={14} />
-                    </button>
-                  </div>
-
-                  <div className="relative">
-                    <input
+                <>
+                  <label htmlFor={addressId} className="mb-1 block font-medium text-slate-900">
+                    Job address
+                  </label>
+                  <div className="flex gap-2">
+                    <Input
+                      id={addressId}
                       type="text"
                       autoFocus
                       value={addressSearchInput}
                       onChange={(e) => handleSearchGeocode(e.target.value)}
-                      placeholder={`Type address or postal code in ${countryCode}...`}
-                      className="w-full pl-3 pr-8 py-1.5 text-xs rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-red-500/20"
+                      placeholder="Street address or postal code"
+                      className="min-w-0 flex-1"
                     />
-                    {isSearchingGeocode && (
-                      <Loader2 size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 animate-spin" />
-                    )}
+                    <Button
+                      onClick={() => {
+                        setIsEditingAddress(false);
+                        setSuggestions([]);
+                      }}
+                      className="min-h-11 sm:min-h-9"
+                    >
+                      Cancel
+                    </Button>
                   </div>
-
-                  {/* Suggestions Dropdown */}
+                  <p aria-live="polite" className="mt-1 text-xs text-slate-500">
+                    {isSavingAddress ? 'Saving the address…' : isSearchingGeocode ? 'Searching…' : 'Choose an address from the list to save it.'}
+                  </p>
                   {suggestions.length > 0 && (
-                    <div className="mt-1 max-h-48 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl divide-y divide-slate-100">
+                    <ul className="absolute inset-x-4 top-full z-20 -mt-2 max-h-56 divide-y divide-slate-100 overflow-y-auto rounded-lg border border-slate-300 bg-white sm:inset-x-5">
                       {suggestions.map((s) => (
-                        <button
-                          key={s.id}
-                          type="button"
-                          onClick={() => handleSelectAddress(s)}
-                          disabled={isSavingAddress}
-                          className="w-full p-2.5 text-left text-xs hover:bg-red-50/70 transition flex items-start gap-2 cursor-pointer"
-                        >
-                          <MapPin size={13} className="text-red-600 shrink-0 mt-0.5" />
-                          <div className="min-w-0">
-                            <div className="font-semibold text-slate-900 truncate">{s.place_name}</div>
-                          </div>
-                        </button>
+                        <li key={s.id}>
+                          <button
+                            type="button"
+                            onClick={() => handleSelectAddress(s)}
+                            disabled={isSavingAddress}
+                            className="min-h-11 w-full cursor-pointer px-3 py-2 text-left text-slate-900 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-slate-900 disabled:cursor-default disabled:opacity-50"
+                          >
+                            {s.place_name}
+                          </button>
+                        </li>
                       ))}
-                    </div>
+                    </ul>
                   )}
-
-                  {isSavingAddress && (
-                    <div className="text-[11px] text-red-600 font-semibold flex items-center gap-1.5">
-                      <Loader2 size={12} className="animate-spin" />
-                      <span>Updating address and geocoding...</span>
-                    </div>
-                  )}
-                </div>
+                </>
               ) : (
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-red-600 text-white flex items-center justify-center font-bold shadow-xs shrink-0">
-                    <MapPin size={16} />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Target Breakdown</div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsEditingAddress(true);
-                          setAddressSearchInput(currentAddress);
-                        }}
-                        className="text-[10px] font-bold text-red-600 hover:text-red-700 flex items-center gap-1 hover:underline cursor-pointer"
-                      >
-                        <Edit2 size={10} />
-                        <span>Edit / Fix</span>
-                      </button>
-                    </div>
-                    <div className="text-xs font-bold text-slate-900 truncate" title={currentAddress}>
-                      {currentAddress}
-                    </div>
-                    {(!currentLat || !currentLng) && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsEditingAddress(true);
-                          setAddressSearchInput(currentAddress);
-                        }}
-                        className="mt-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold flex items-center gap-1 cursor-pointer hover:bg-amber-200"
-                      >
-                        <AlertCircle size={10} />
-                        <span>Coordinates missing • Click to Geocode</span>
-                      </button>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-xs text-slate-500">Job address</p>
+                    <p className="break-words font-medium text-slate-900">{currentAddress || 'No address recorded'}</p>
+                    {!hasPosition && (
+                      <>
+                        <StatusDot status="PENDING" label="Not on the map" className="mt-1" />
+                        <p className="text-xs text-slate-500">Change the address to see drive times.</p>
+                      </>
                     )}
                   </div>
+                  <Button size="sm" onClick={startEditingAddress} className="shrink-0">
+                    Change address
+                  </Button>
                 </div>
               )}
             </div>
-
-            {/* Roadside Driving ETA Badge */}
-            {selectedDriver && (
-              <div className="bg-slate-900/90 backdrop-blur-md text-white px-3.5 py-2 rounded-2xl shadow-xl border border-slate-700/80 pointer-events-auto flex items-center gap-2 shrink-0">
-                <Zap size={14} className="text-amber-400 fill-amber-400 shrink-0" />
-                <div className="text-right">
-                  {(selectedDriver as any).isOutOfRegion ? (
-                    <>
-                      <div className="text-xs font-black text-amber-300">OUT OF REGION</div>
-                      <div className="text-[10px] text-slate-400 font-mono">{(selectedDriver as any).distanceKm} km away</div>
-                    </>
-                  ) : (
-                    <>
-                      <div className="text-xs font-black text-amber-300">~{selectedDriver.etaMinutes || 20} MINS</div>
-                      {selectedDriver.distanceKm !== null ? (
-                        <div className="text-[10px] text-slate-400 font-mono">{selectedDriver.distanceKm} km away</div>
-                      ) : (
-                        <div className="text-[9px] text-slate-400">Estimated</div>
-                      )}
-                    </>
-                  )}
-                </div>
-              </div>
-            )}
+            <div ref={containerRef} className="h-52 w-full bg-slate-100 lg:h-auto lg:min-h-0 lg:flex-1" />
           </div>
-        </div>
 
-        {/* Right: Spacious Drivers Sidebar (lg: 6 cols - 50%) */}
-        <div className="lg:col-span-6 bg-slate-50/70 border border-slate-200/90 rounded-2xl p-4 flex flex-col h-full shadow-sm relative overflow-hidden backdrop-blur-sm">
-          {/* Header & Filter */}
-          <div className="pb-3 border-b border-slate-200/60 shrink-0 space-y-2.5">
-            <div className="flex items-center justify-between">
-              <div>
-                <h4 className="text-sm font-bold text-slate-900 tracking-tight flex items-center gap-1.5">
-                  <span>Available Drivers</span>
-                  <span className="px-1.5 py-0.5 rounded-md bg-slate-200 text-slate-700 font-mono text-[10px] font-bold">
-                    {countryCode}
-                  </span>
-                </h4>
-              </div>
-              <span className="text-xs font-bold font-mono text-slate-600 bg-white px-2 py-0.5 rounded-full border border-slate-200">
-                {filteredDrivers.length} Online
-              </span>
-            </div>
-
-            {/* Decline Reason Banner if previously declined */}
-            {(activeJob?.driverDeclineReason || activeJob?.externalDispatchStatus === 'DENIED') && (
-              <div className="p-2.5 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 text-xs space-y-1">
-                <div className="font-bold flex items-center gap-1.5 text-rose-900">
-                  <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
-                  <span>Contractor Declined Assignment</span>
-                </div>
-                <div className="text-[11px] text-rose-700 bg-white/70 p-2 rounded-lg border border-rose-200/50">
-                  <strong>Reason:</strong> "{activeJob.driverDeclineReason || 'Declined by contractor'}"
-                  {activeJob.externalCompanyName && (
-                    <div className="text-[10px] text-rose-600 mt-0.5 font-medium">Declining Contractor: {activeJob.externalCompanyName}</div>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* Strict Segmented Filter: Internal vs External */}
-            <div className="flex bg-slate-200/70 p-0.5 rounded-xl text-xs font-semibold">
-              <button
-                type="button"
-                onClick={() => setDriverFilterType('INTERNAL')}
-                className={`flex-1 py-1.5 rounded-lg text-center transition cursor-pointer ${
-                  driverFilterType === 'INTERNAL'
-                    ? 'bg-white text-slate-900 shadow-xs font-bold'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Internal ({internalCount})
-              </button>
-              <button
-                type="button"
-                onClick={() => setDriverFilterType('EXTERNAL')}
-                className={`flex-1 py-1.5 rounded-lg text-center transition cursor-pointer ${
-                  driverFilterType === 'EXTERNAL'
-                    ? 'bg-white text-blue-700 shadow-xs font-bold'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                External ({externalCount})
-              </button>
-            </div>
-
-            {/* Quick Filter Search */}
-            <div className="relative">
-              <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
+          <div className="flex flex-col lg:min-h-0">
+            <Tabs
+              items={[
+                { id: 'INTERNAL', label: 'Own drivers', count: isLoading ? undefined : internalCount },
+                { id: 'EXTERNAL', label: 'Contractors', count: isLoading ? undefined : externalCount },
+              ]}
+              value={driverFilterType}
+              onChange={setDriverFilterType}
+              className="shrink-0"
+            />
+            <div className="relative shrink-0 border-b border-slate-200 px-4 py-3 sm:px-5">
+              <Search className="pointer-events-none absolute left-7 top-1/2 size-4 -translate-y-1/2 text-slate-500 sm:left-8" />
+              <Input
+                type="search"
+                aria-label="Search drivers"
                 value={driverSearch}
                 onChange={(e) => setDriverSearch(e.target.value)}
-                placeholder="Filter by name, vehicle, depot..."
-                className="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-red-500/20"
+                placeholder="Name, phone, vehicle or address"
+                className="pl-9"
               />
             </div>
-          </div>
 
-          {/* Driver List (iOS / Uber Style Cards) */}
-          <div className="flex-1 overflow-y-auto py-2.5 space-y-2 pr-0.5">
-            {isLoading ? (
-              <div className="p-8 text-center text-xs text-slate-500">Loading {countryCode} technicians...</div>
-            ) : filteredDrivers.length === 0 ? (
-              <div className="p-8 text-center text-xs text-slate-500 bg-white rounded-2xl border border-dashed border-slate-200">
-                No active drivers found for regional silo <strong>{countryCode}</strong>.
-              </div>
-            ) : (
-              filteredDrivers.map((drv, idx) => {
-                const isSelected = activeSelectedDriverId === drv.id;
-                const isClosest = idx === 0 && drv.distanceKm !== null;
-
-                return (
-                  <button
-                    key={drv.id}
-                    type="button"
-                    onClick={() => setSelectedDriverId(drv.id)}
-                    className={`w-full p-3 rounded-2xl border text-left flex items-center justify-between transition-all cursor-pointer ${
-                      isSelected
-                        ? drv.isExternal
-                          ? 'border-blue-600 bg-blue-50/80 ring-2 ring-blue-500/20 shadow-xs'
-                          : 'border-red-600 bg-red-50/80 ring-2 ring-red-500/20 shadow-xs'
-                        : 'border-slate-200/80 bg-white hover:bg-slate-50 shadow-2xs'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                        isSelected
-                          ? drv.isExternal
-                            ? 'bg-blue-600 text-white shadow-xs'
-                            : 'bg-red-600 text-white shadow-xs'
-                          : 'bg-slate-100 text-slate-600'
-                      }`}>
-                        <Truck size={17} />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-bold text-slate-900 text-xs truncate">
-                            {drv.fullName}
-                          </span>
-                          {drv.isExternal ? (
-                            <span className="px-1.5 py-0.2 rounded bg-blue-100 text-blue-800 text-[9px] font-bold shrink-0">
-                              External
-                            </span>
-                          ) : isClosest ? (
-                            <span className="px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 text-[9px] font-bold shrink-0">
-                              Closest
-                            </span>
-                          ) : null}
-                        </div>
-                        <div className="text-[10px] text-slate-500 truncate mt-0.5 font-medium">
-                          {drv.isExternal
-                            ? `${drv.assignedVehicle?.replace(/^EXTERNAL:\s*/, '') || 'Contractor'} • ${drv.phone || drv.address || 'External'}`
-                            : `${drv.assignedVehicle || 'Service Van'} • ${drv.address || 'Regional Depot'}`}
-                        </div>
-                      </div>
+            <div className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+              {isLoading ? (
+                <div role="status" aria-label="Loading drivers" className="animate-pulse divide-y divide-slate-100">
+                  {Array.from({ length: 4 }, (_, i) => (
+                    <div key={i} className="flex justify-between gap-6 px-4 py-5 sm:px-5">
+                      <div className="h-4 w-40 rounded bg-slate-100" />
+                      <div className="h-4 w-20 rounded bg-slate-100" />
                     </div>
-
-                    <div className="text-right shrink-0 ml-2">
-                      {(drv as any).isOutOfRegion ? (
-                        <div className="space-y-0.5">
-                          <span className="inline-block px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-bold">
-                            Out of Region
-                          </span>
-                          <div className="text-[10px] text-slate-400 font-mono">
-                            {drv.distanceKm} km
-                          </div>
-                        </div>
-                      ) : (
-                        <>
-                          <div className="flex items-center justify-end gap-1 font-mono font-bold text-xs text-slate-900">
-                            <Zap size={11} className="text-amber-500 fill-amber-500" />
-                            <span>~{drv.etaMinutes || 20}m</span>
-                          </div>
-                          {drv.distanceKm !== null && (
-                            <div className="text-[10px] text-slate-400 mt-0.5 font-mono">
-                              {drv.distanceKm} km
-                            </div>
-                          )}
-                        </>
-                      )}
-                    </div>
-                  </button>
-                );
-              })
-            )}
-          </div>
-
-          {/* Bottom Sticky Action Button */}
-          <div className="pt-2.5 border-t border-slate-200/60 shrink-0 space-y-2">
-            {/* Outsource to External Driver Public Link */}
-            <button
-              type="button"
-              disabled={isCompletedJob}
-              onClick={() => {
-                setSelectedExternalContractor(null);
-                setShowExternalModal(true);
-              }}
-              className={`w-full py-2 px-3 rounded-xl border text-xs font-semibold flex items-center justify-between transition-colors ${
-                isCompletedJob
-                  ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed opacity-60'
-                  : 'bg-slate-100 hover:bg-slate-200/80 border-slate-200 text-slate-700 cursor-pointer'
-              }`}
-            >
-              <div className="flex items-center gap-1.5">
-                <Share2 size={13} className={isCompletedJob ? 'text-slate-400 shrink-0' : 'text-blue-600 shrink-0'} />
-                <span>Outsource to External Driver (Public Link)</span>
-              </div>
-              {activeJob?.externalDispatchStatus === 'DENIED' ? (
-                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800">
-                  Declined • Configure New Link →
-                </span>
-              ) : activeJob?.externalDispatchToken ? (
-                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                  Active • {activeJob.externalDispatchStatus || 'SENT'}
-                </span>
+                  ))}
+                </div>
+              ) : filteredDrivers.length === 0 ? (
+                <p className="px-4 py-10 text-center sm:px-5">
+                  {driverSearch.trim()
+                    ? 'No one matches this search.'
+                    : driverFilterType === 'EXTERNAL'
+                    ? 'No contractors in this region.'
+                    : 'No drivers in this region.'}
+                </p>
               ) : (
-                <span className="text-[10px] text-blue-600 font-bold">Configure Link →</span>
-              )}
-            </button>
+                <ul className="divide-y divide-slate-100">
+                  {filteredDrivers.map((drv) => {
+                    const isSelected = activeSelectedDriverId === drv.id;
+                    const vehicle = drv.isExternal
+                      ? drv.assignedVehicle?.replace(/^EXTERNAL:\s*/, '').replace('EXTERNAL_CONTRACTOR', '')
+                      : drv.assignedVehicle;
+                    const detail = [vehicle, drv.isExternal ? drv.phone || drv.address : drv.address].filter(Boolean).join(' · ');
 
-            {isCompletedJob ? (
-              <div className="w-full py-3 px-4 rounded-2xl bg-slate-200 text-slate-500 font-bold text-xs text-center border border-slate-300">
-                Dispatch Actions Locked • Order {activeJob?.status}
-              </div>
-            ) : selectedDriver?.isExternal ? (
-              <button
-                type="button"
-                onClick={handleAssign}
-                className="w-full py-3 px-4 rounded-2xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-md transition cursor-pointer"
-              >
-                <Share2 size={15} />
-                <span>Outsource & Send Link • {selectedDriver.fullName}</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={handleAssign}
-                disabled={!activeSelectedDriverId || assignDriverMutation.isPending}
-                className="w-full py-3 px-4 rounded-2xl bg-red-600 hover:bg-red-700 active:scale-[0.98] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-md transition disabled:opacity-50 cursor-pointer"
-              >
-                <Navigation size={15} />
-                <span>
-                  {assignDriverMutation.isPending 
-                    ? 'Dispatching...' 
-                    : selectedDriver 
-                    ? (selectedDriver as any).isOutOfRegion
-                      ? `Confirm Dispatch • Driver Out of Region (~${(selectedDriver as any).distanceKm} km)`
-                      : `Confirm Dispatch • ~${selectedDriver.etaMinutes || 20}m ETA` 
-                    : 'Select Technician'}
-                </span>
-              </button>
-            )}
+                    return (
+                      <li key={drv.id}>
+                        <button
+                          type="button"
+                          aria-pressed={isSelected}
+                          onClick={() => setSelectedDriverId(drv.id)}
+                          className={cn(
+                            'flex w-full cursor-pointer items-start gap-3 px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-slate-900 sm:px-5',
+                            isSelected ? 'bg-slate-100' : 'hover:bg-slate-50'
+                          )}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={cn(
+                              'mt-0.5 size-4 shrink-0 rounded-full bg-white',
+                              isSelected ? 'border-5 border-slate-900' : 'border border-slate-400'
+                            )}
+                          />
+                          <span className="min-w-0 flex-1">
+                            <span className="block break-words font-medium text-slate-900">{drv.fullName}</span>
+                            {detail && <span className="block break-words text-xs leading-4.5 text-slate-500">{detail}</span>}
+                            <span className="block text-xs leading-4.5 tabular-nums text-slate-700">{driveTime(drv)}</span>
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* External Driver Dispatch Modal */}
+        <div className="flex shrink-0 flex-col gap-3 border-t border-slate-200 px-4 py-3 text-[13px] leading-5 text-slate-600 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          <div className="min-w-0">
+            {isCompletedJob ? (
+              <p>This job is {activeJob?.status.toLowerCase()}. Its driver can no longer be changed.</p>
+            ) : (
+              <>
+                {selectedDriver && (
+                  <p>
+                    <span className="font-medium text-slate-900">{selectedDriver.fullName}</span>: {driveTime(selectedDriver)}
+                  </p>
+                )}
+                {hasLink && (
+                  <p>
+                    {activeJob.externalDispatchStatus === 'ACCEPTED'
+                      ? `${activeJob.externalCompanyName || 'A contractor'} has accepted this job.`
+                      : `Sent to ${activeJob.externalCompanyName || 'a contractor'}, not accepted yet.`}
+                  </p>
+                )}
+                {decline && <p className="text-red-700">{decline}</p>}
+                {activeJob?.externalDispatchStatus === 'DENIED' && activeJob.driverDeclineReason && (
+                  <p className="break-words">Reason given: {activeJob.driverDeclineReason}</p>
+                )}
+              </>
+            )}
+          </div>
+
+          {!isCompletedJob && (
+            <div className="flex shrink-0 flex-col-reverse gap-2 sm:flex-row">
+              <Button
+                onClick={() => {
+                  setSelectedExternalContractor(null);
+                  setShowExternalModal(true);
+                }}
+                className="min-h-11 sm:min-h-9"
+              >
+                {hasLink ? 'Contractor link' : 'Send to another contractor'}
+              </Button>
+              <Button
+                variant="primary"
+                onClick={handleAssign}
+                disabled={!selectedDriver?.isExternal && (!activeSelectedDriverId || assignDriverMutation.isPending)}
+                className="min-h-11 min-w-0 whitespace-normal sm:min-h-9"
+              >
+                {selectedDriver?.isExternal
+                  ? `Set up link for ${selectedDriver.fullName}`
+                  : assignDriverMutation.isPending
+                  ? 'Assigning…'
+                  : selectedDriver
+                  ? `Assign ${selectedDriver.fullName}`
+                  : 'Choose a driver'}
+              </Button>
+            </div>
+          )}
+        </div>
+      </Dialog>
+
       <ExternalDispatchModal
         isOpen={showExternalModal}
         onClose={() => {
@@ -716,6 +548,6 @@ export default function AssignDriverModal({ isOpen, onClose, job }: AssignDriver
           queryClient.invalidateQueries({ queryKey: ['fleet-jobs'] });
         }}
       />
-    </Modal>
+    </>
   );
 }

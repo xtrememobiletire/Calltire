@@ -26,6 +26,7 @@ import { TableSkeleton } from '../components/common/Skeleton';
 import { useFleets, useApproveFleet, useDeleteFleet } from '../hooks/useFleets';
 import { useAuth } from '../context/AuthContext';
 import { toast } from 'sonner';
+import Button from '../components/ui/Button';
 
 type FleetTabType = 'APPROVED' | 'PENDING';
 
@@ -112,14 +113,14 @@ export default function Fleets() {
         title="Fleet Accounts & B2B Billing"
         subtitle="Manage logistics partners, Net-30 payment terms, and fleet vehicle enrollments"
         actions={
-          <button
+          <Button
             type="button"
             onClick={() => setIsAddOpen(true)}
-            className="btn-primary"
+            variant="primary"
           >
             <Plus size={14} />
             <span>Register Fleet Account</span>
-          </button>
+          </Button>
         }
       />
 
@@ -138,7 +139,7 @@ export default function Fleets() {
           >
             <span>Approved Fleets</span>
             <span
-              className={`text-[11px] font-bold px-1.5 py-0.2 rounded-full min-w-4 text-center ${
+              className={`text-xs font-bold px-1.5 py-0.2 rounded-full min-w-4 text-center whitespace-nowrap ${
                 activeTab === 'APPROVED'
                   ? 'bg-slate-100 text-slate-800'
                   : 'bg-slate-200/80 text-slate-600'
@@ -159,7 +160,7 @@ export default function Fleets() {
           >
             <span>Unapproved Fleets</span>
             <span
-              className={`text-[11px] font-bold px-2 py-0.2 rounded-full min-w-4 text-center ${
+              className={`text-xs font-bold px-2 py-0.2 rounded-full min-w-4 text-center whitespace-nowrap ${
                 pendingFleets.length > 0
                   ? 'bg-amber-100 text-amber-900 border border-amber-300'
                   : 'bg-slate-200/80 text-slate-600'
@@ -195,14 +196,14 @@ export default function Fleets() {
             title="No approved fleet accounts"
             description="Register transportation companies, delivery fleets, or corporate accounts for consolidated billing."
             action={
-              <button
+              <Button
                 type="button"
                 onClick={() => setIsAddOpen(true)}
-                className="btn-primary"
+                variant="primary"
               >
                 <Plus size={14} />
                 <span>Register Fleet</span>
-              </button>
+              </Button>
             }
           />
         ) : filteredFleets.length === 0 ? (
@@ -261,11 +262,11 @@ export default function Fleets() {
                       </button>
 
                       <div className="flex items-center gap-1.5">
-                        <span className="bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider flex items-center gap-1">
+                        <span className="bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold px-2 py-0.5 rounded-full flex items-center gap-1 whitespace-nowrap">
                           <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
                           Unapproved
                         </span>
-                        <span className="bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-mono font-bold px-1.5 py-0.5 rounded">
+                        <span className="bg-slate-100 text-slate-700 border border-slate-200 text-xs font-mono font-bold px-1.5 py-0.5 rounded whitespace-nowrap">
                           {f.countryCode || 'CA'}
                         </span>
                       </div>
@@ -275,7 +276,7 @@ export default function Fleets() {
                       <h3 className="text-base font-bold text-slate-900 leading-snug">
                         {f.companyName || f.name}
                       </h3>
-                      <div className="flex items-center gap-1 text-[11px] text-slate-400 mt-0.5">
+                      <div className="flex items-center gap-1 text-xs text-slate-400 mt-0.5">
                         <Calendar size={11} />
                         <span>Registered {regDate}</span>
                       </div>
@@ -298,8 +299,8 @@ export default function Fleets() {
                     {/* Fleet Manager if present */}
                     {f.fleetManager && (
                       <div className="flex items-center justify-between">
-                        <span className="text-slate-500 text-[11px]">Fleet Manager:</span>
-                        <span className="font-medium text-slate-700 text-[11px]">
+                        <span className="text-slate-500 text-xs">Fleet Manager:</span>
+                        <span className="font-medium text-slate-700 text-xs">
                           {f.fleetManager}
                         </span>
                       </div>
@@ -386,11 +387,11 @@ export default function Fleets() {
                           <MapPin size={13} className="text-slate-400" />
                           <span>Depot:</span>
                         </div>
-                        <div className="text-right">
+                        <div className="min-w-0 text-right">
                           <button
                             type="button"
                             onClick={() => handleCopy(f.address, 'Address', addrKey)}
-                            className="text-[11px] text-slate-700 hover:text-red-600 text-right line-clamp-2 cursor-pointer transition"
+                            className="text-xs text-slate-700 hover:text-red-600 text-right break-words cursor-pointer transition"
                             title="Click to copy address"
                           >
                             {f.address}
@@ -402,35 +403,34 @@ export default function Fleets() {
 
                   {/* Card Actions Footer */}
                   <div className="pt-2 flex items-center justify-between gap-2 border-t border-slate-100">
-                    <button
+                    <Button
                       type="button"
                       disabled={approveMutation.isPending}
                       onClick={() => handleApprove(f)}
-                      className="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold text-xs shadow-xs transition cursor-pointer disabled:opacity-50"
+                      className="flex-1"
                     >
                       <Check size={13} />
                       <span>Approve</span>
-                    </button>
+                    </Button>
 
-                    <button
+                    <Button
                       type="button"
                       onClick={() => setSelectedFleet(f)}
-                      className="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition cursor-pointer"
                       title="Inspect or edit fleet details"
                     >
                       <Pencil size={12} />
                       <span>Edit</span>
-                    </button>
+                    </Button>
 
-                    <button
+                    <Button
                       type="button"
                       disabled={deleteMutation.isPending}
                       onClick={() => handleDelete(f)}
-                      className="inline-flex items-center justify-center p-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 transition cursor-pointer disabled:opacity-50"
+                      variant="danger" size="icon"
                       title="Delete or reject registration"
                     >
                       <Trash2 size={13} />
-                    </button>
+                    </Button>
                   </div>
                 </div>
               );
@@ -477,7 +477,7 @@ export default function Fleets() {
 
             <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2.5 font-mono text-xs">
               <div>
-                <span className="text-slate-400 block text-[10px] uppercase font-bold">
+                <span className="text-slate-400 block text-xs font-bold">
                   Portal URL
                 </span>
                 <span className="text-slate-900 font-bold">
@@ -485,7 +485,7 @@ export default function Fleets() {
                 </span>
               </div>
               <div>
-                <span className="text-slate-400 block text-[10px] uppercase font-bold">
+                <span className="text-slate-400 block text-xs font-bold">
                   Fleet Code
                 </span>
                 <span className="text-slate-900 font-bold">
@@ -493,13 +493,13 @@ export default function Fleets() {
                 </span>
               </div>
               <div>
-                <span className="text-slate-400 block text-[10px] uppercase font-bold">
+                <span className="text-slate-400 block text-xs font-bold">
                   Login Email
                 </span>
                 <span className="text-slate-900 font-bold">{newFleetCredentials.email}</span>
               </div>
               <div>
-                <span className="text-slate-400 block text-[10px] uppercase font-bold">
+                <span className="text-slate-400 block text-xs font-bold">
                   Temporary Password
                 </span>
                 <span className="text-red-600 font-bold select-all">
@@ -509,7 +509,7 @@ export default function Fleets() {
             </div>
 
             <div className="flex justify-end gap-2 pt-2">
-              <button
+              <Button
                 type="button"
                 onClick={() => {
                   const txt = `🏢 CALL TIRE Inc. — Fleet Manager Portal
@@ -520,17 +520,16 @@ export default function Fleets() {
                   navigator.clipboard.writeText(txt);
                   toast.success('Credentials copied to clipboard!');
                 }}
-                className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs cursor-pointer shadow-xs"
+                variant="primary"
               >
                 Copy All Credentials
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 onClick={() => setNewFleetCredentials(null)}
-                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer"
               >
                 Close
-              </button>
+              </Button>
             </div>
           </div>
         </Modal>

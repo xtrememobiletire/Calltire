@@ -13,6 +13,8 @@ import { userService, type UserItem } from '../services/userService';
 import AddDriverModal from '../components/dispatch/AddDriverModal';
 import DriverDetailDrawer from '../components/dispatch/DriverDetailDrawer';
 import { cleanText, formatVehicleName } from '../utils/displayFormatters';
+import Button from '../components/ui/Button';
+import Input from '../components/ui/Input';
 
 /**
  * Render driver profiles filtered by region, type, and search, with creation,
@@ -99,7 +101,7 @@ export default function Drivers() {
               <h1 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
                 Drivers & Technicians
               </h1>
-              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
+              <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 whitespace-nowrap">
                 {filteredDrivers.length}
               </span>
             </div>
@@ -107,32 +109,32 @@ export default function Drivers() {
         </div>
 
         <div className="flex items-center gap-2 self-start sm:self-auto">
-          <button
+          <Button
             type="button"
             onClick={() => refetch()}
             disabled={isFetching}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200/80 rounded-xl transition cursor-pointer disabled:opacity-50"
+            size="sm"
             title="Refresh"
           >
             <RefreshCw className={`w-3.5 h-3.5 text-slate-600 ${isFetching ? 'animate-spin' : ''}`} />
             <span>Refresh</span>
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             onClick={() => setIsAddModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition shadow-xs cursor-pointer"
+            variant="primary"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Add Driver</span>
-          </button>
+          </Button>
         </div>
       </div>
 
       {/* 2. Filters & Search Bar */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 p-3 flex flex-col md:flex-row md:items-center justify-between gap-2.5">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="bg-white rounded-2xl border border-slate-200/90 p-3 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
           {/* Region Pills */}
-          <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl overflow-x-auto select-none">
+          <div className="flex items-center gap-1 max-w-full bg-slate-100 p-1 rounded-xl overflow-x-auto select-none">
             {[
               { id: 'ALL', label: 'All Regions' },
               { id: 'CA', label: 'Canada (CA)' },
@@ -184,14 +186,14 @@ export default function Drivers() {
         </div>
 
         {/* Search Input */}
-        <div className="relative flex-1 max-w-xs">
+        <div className="relative w-full flex-1 basis-60 sm:max-w-xs">
           <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
+          <Input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search driver by name, rig, phone..."
-            className="w-full pl-8 pr-3 py-1.5 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+            className="pl-8"
           />
         </div>
       </div>
@@ -235,11 +237,11 @@ export default function Drivers() {
                         <h3 className="text-xs font-bold text-slate-900 truncate group-hover:text-blue-600 transition-colors">
                           {cleanText(driver.fullName)}
                         </h3>
-                        <span className="px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 font-mono text-[9px] font-bold shrink-0">
+                        <span className="px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 font-mono text-xs font-bold shrink-0 whitespace-nowrap">
                           {driver.countryCode}
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-400 truncate">
+                      <p className="text-xs text-slate-400 truncate">
                         {isExternal ? (driver.phone || 'External Contractor') : driver.email}
                       </p>
                     </div>
@@ -247,12 +249,12 @@ export default function Drivers() {
 
                   {/* Status Badge */}
                   {isExternal ? (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold border border-blue-200 bg-blue-50 text-blue-700 shrink-0">
+                    <span className="px-2 py-0.5 rounded-full text-xs font-bold border border-blue-200 bg-blue-50 text-blue-700 shrink-0 whitespace-nowrap">
                       EXTERNAL
                     </span>
                   ) : (
                     <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold border transition-colors shrink-0 ${
+                      className={`px-2 py-0.5 rounded-full text-xs font-bold border transition-colors shrink-0 whitespace-nowrap ${
                         isOnDuty
                           ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
                           : 'bg-slate-100 text-slate-600 border-slate-200'
@@ -266,8 +268,8 @@ export default function Drivers() {
                 {/* Rig and Contact Info */}
                 <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-200/80 space-y-1.5 text-xs">
                   <div className="flex items-center justify-between text-slate-600">
-                    <span className="text-[10px] text-slate-400">{isExternal ? 'Contractor:' : 'Rig:'}</span>
-                    <strong className="text-slate-800 font-semibold truncate max-w-[170px] text-[11px]">
+                    <span className="text-xs text-slate-400">{isExternal ? 'Contractor:' : 'Rig:'}</span>
+                    <strong className="text-slate-800 font-semibold truncate max-w-[170px] text-xs">
                       {isExternal
                         ? (driver.assignedVehicle?.replace(/^EXTERNAL:\s*/, '') || 'Outsourced Contractor')
                         : formatVehicleName(driver.assignedVehicle || 'Mobile Service Rig')}
@@ -276,8 +278,8 @@ export default function Drivers() {
 
                   {driver.phone && (
                     <div className="flex items-center justify-between text-slate-600 border-t border-slate-200/60 pt-1">
-                      <span className="text-[10px] text-slate-400">Phone:</span>
-                      <span className="font-mono text-slate-700 text-[11px] font-medium tabular-nums">
+                      <span className="text-xs text-slate-400">Phone:</span>
+                      <span className="font-mono text-slate-700 text-xs font-medium tabular-nums">
                         {driver.phone}
                       </span>
                     </div>
@@ -290,7 +292,7 @@ export default function Drivers() {
                     type="button"
                     disabled={isToggling}
                     onClick={(e) => handleToggleDuty(e, driver)}
-                    className={`py-1 px-2.5 rounded-lg text-[11px] font-bold flex items-center gap-1 border transition-all cursor-pointer ${
+                    className={`py-1 px-2.5 rounded-lg text-xs font-bold flex items-center gap-1 border transition-all cursor-pointer ${
                       isOnDuty
                         ? 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
                         : 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
@@ -300,7 +302,7 @@ export default function Drivers() {
                     <span>{isOnDuty ? 'Set Off Duty' : 'Set On Duty'}</span>
                   </button>
 
-                  <div className="flex items-center gap-1 text-[11px] font-semibold text-slate-400 group-hover:text-blue-600 transition-colors">
+                  <div className="flex items-center gap-1 text-xs font-semibold text-slate-400 group-hover:text-blue-600 transition-colors">
                     <span>History & Profile</span>
                     <ChevronRight size={13} />
                   </div>

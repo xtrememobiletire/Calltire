@@ -50,7 +50,7 @@ export default function JobLifecycleTabs({
             <span>{tab.label}</span>
             {showCount && typeof tab.count === 'number' && tab.count > 0 && (
               <span
-                className={`text-[11px] font-bold px-2 py-0.5 rounded-full min-w-5 text-center ${
+                className={`text-xs font-bold px-2 py-0.5 rounded-full min-w-5 text-center whitespace-nowrap ${
                   isSelected
                     ? tab.id === 'COMPLETED'
                       ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'

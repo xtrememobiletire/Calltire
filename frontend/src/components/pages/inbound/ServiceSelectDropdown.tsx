@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { ChevronDown, Check, Search, Wrench, Disc, Zap, Truck } from 'lucide-react';
+import Input from '../../ui/Input';
 
 export interface ServiceCategory {
   title: string;
@@ -110,12 +111,12 @@ export default function ServiceSelectDropdown({ value, onChange }: ServiceSelect
           <div className="p-2.5 border-b border-slate-100 bg-slate-50/80">
             <div className="relative">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
+              <Input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search services (e.g. plug, battery, tow)..."
-                className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-white placeholder:text-slate-400 focus:outline-none focus:border-red-500"
+                className="pl-8"
                 autoFocus
               />
             </div>
@@ -132,7 +133,7 @@ export default function ServiceSelectDropdown({ value, onChange }: ServiceSelect
                 const CatIcon = cat.icon;
                 return (
                   <div key={cat.title} className="space-y-1">
-                    <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5 select-none">
+                    <div className="px-2 py-1 text-xs font-bold text-slate-400 flex items-center gap-1.5 select-none">
                       <CatIcon className="w-3 h-3 text-slate-400" />
                       <span>{cat.title}</span>
                     </div>

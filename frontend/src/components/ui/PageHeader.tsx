@@ -18,8 +18,8 @@ export default function PageHeader({
   className = '',
 }: PageHeaderProps) {
   return (
-    <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-1 mb-4 sm:mb-6 ${className}`}>
-      <div>
+    <div className={`flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 pb-1 mb-4 sm:mb-6 ${className}`}>
+      <div className="min-w-0 sm:flex-1 sm:basis-56">
         <div className="flex items-center gap-2.5">
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 leading-tight">
             {title}
@@ -34,7 +34,7 @@ export default function PageHeader({
       </div>
 
       {(actions || children) && (
-        <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
+        <div className="flex max-w-full flex-wrap items-center gap-2.5">
           {actions}
           {children}
         </div>

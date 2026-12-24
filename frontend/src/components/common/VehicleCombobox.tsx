@@ -1,5 +1,9 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Truck, Search, Plus, Check, X } from 'lucide-react';
+import React, { useState, useRef, useEffect, useId } from 'react';
+import { ArrowLeft, Check, ChevronDown, Plus, X } from 'lucide-react';
+import { cn } from '../../utils/cn';
+import { formatUnitLabel } from '../../utils/displayFormatters';
+import Button from '../ui/Button';
+import Input from '../ui/Input';
 
 export interface VehicleOption {
   id?: string;
@@ -39,8 +43,8 @@ export const VehicleCombobox: React.FC<VehicleComboboxProps> = ({
   selectedVehicleDetails = '',
   onSelect,
   onClear,
-  label = 'Assigned Vehicle',
-  placeholder = 'Search fleet vehicle by unit #, plate, or model...',
+  label = 'Vehicle',
+  placeholder = 'Choose a vehicle',
   disabled = false,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -50,6 +54,8 @@ export const VehicleCombobox: React.FC<VehicleComboboxProps> = ({
   const [customPlate, setCustomPlate] = useState('');
   const [customMakeModel, setCustomMakeModel] = useState('');
   const containerRef = useRef<HTMLDivElement>(null);
+  const labelId = useId();
+  const valueId = useId();
 
   useEffect(() => {
     const handleOutsideClick = (e: MouseEvent) => {
@@ -107,178 +113,176 @@ export const VehicleCombobox: React.FC<VehicleComboboxProps> = ({
   const hasSelection = Boolean(selectedUnitNumber.trim() || selectedLicensePlate.trim());
 
   return (
-    <div className="space-y-1.5" ref={containerRef}>
+    <div ref={containerRef}>
       {label && (
-        <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-          <Truck className="w-3.5 h-3.5 text-slate-600" />
-          <span>{label}</span>
-        </label>
+        <p id={labelId} className="mb-1.5 text-xs font-medium text-slate-700">
+          {label}
+        </p>
       )}
 
       <div className="relative">
-        <div
-          onClick={() => {
-            if (!disabled) setIsOpen(!isOpen);
-          }}
-          className={`flex items-center justify-between px-3 py-2 rounded-xl border transition cursor-pointer bg-white text-xs ${
-            isOpen ? 'border-red-500 ring-2 ring-red-500/10' : 'border-slate-200 hover:border-slate-300'
-          } ${disabled ? 'opacity-60 cursor-not-allowed bg-slate-50' : ''}`}
+        <button
+          type="button"
+          onClick={() => setIsOpen(!isOpen)}
+          disabled={disabled}
+          aria-expanded={isOpen}
+          aria-labelledby={label ? `${labelId} ${valueId}` : valueId}
+          className="flex min-h-11 w-full cursor-pointer items-center rounded-lg border border-slate-300 bg-white py-1.5 pl-3 pr-20 text-left text-base outline-none transition-colors focus-visible:border-slate-900 focus-visible:ring-1 focus-visible:ring-slate-900 aria-expanded:border-slate-900 disabled:cursor-not-allowed disabled:bg-slate-100 sm:min-h-9 sm:text-sm"
         >
-          <div className="flex items-center gap-2 min-w-0 flex-1">
-            <Truck className="w-4 h-4 text-slate-400 shrink-0" />
-            {hasSelection ? (
-              <div className="flex items-center gap-2 truncate">
-                {selectedUnitNumber && (
-                  <span className="font-bold text-slate-900 font-mono">Unit #{selectedUnitNumber}</span>
-                )}
-                {selectedLicensePlate && (
-                  <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-100 text-slate-700 border border-slate-200">
-                    {selectedLicensePlate}
-                  </span>
-                )}
-                {selectedVehicleDetails && (
-                  <span className="text-slate-500 text-[11px] truncate">({selectedVehicleDetails})</span>
-                )}
-              </div>
-            ) : (
-              <span className="text-slate-400">{placeholder}</span>
-            )}
-          </div>
-
-          <div className="flex items-center gap-1.5 shrink-0 ml-2">
-            {hasSelection && onClear && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onClear();
-                }}
-                className="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
-                title="Clear vehicle"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-            <Search className="w-3.5 h-3.5 text-slate-400" />
-          </div>
+          <span id={valueId} className={cn('truncate', !hasSelection && 'text-slate-500')}>
+            {hasSelection
+              ? [
+                  selectedUnitNumber && formatUnitLabel(selectedUnitNumber),
+                  selectedLicensePlate,
+                  selectedVehicleDetails,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')
+              : placeholder}
+          </span>
+        </button>
+        <div className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center gap-1">
+          {hasSelection && onClear && !disabled && (
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={onClear}
+              aria-label="Clear vehicle"
+              title="Clear vehicle"
+              className="pointer-events-auto max-sm:size-10 sm:h-7 sm:min-h-7 sm:w-7"
+            >
+              <X className="size-4" />
+            </Button>
+          )}
+          <ChevronDown className="size-4 text-slate-500" />
         </div>
 
         {isOpen && !disabled && (
-          <div className="absolute z-50 left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden animate-in fade-in slide-in-from-top-1 duration-150">
-            <div className="p-2 border-b border-slate-100 bg-slate-50 flex items-center gap-2">
-              <Search className="w-3.5 h-3.5 text-slate-400 shrink-0 ml-1" />
-              <input
-                type="text"
-                autoFocus
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search unit #, plate, make, model..."
-                className="w-full text-xs bg-transparent text-slate-800 placeholder-slate-400 focus:outline-none"
-              />
-            </div>
-
-            <div className="p-2 border-b border-slate-100 bg-slate-50/50">
-              {!isCustomMode ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsCustomMode(true);
-                    setCustomUnit(query.trim());
-                  }}
-                  className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-bold text-red-700 bg-red-50 hover:bg-red-100/80 rounded-lg border border-red-200 transition cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  + Add Custom / Unregistered Vehicle
-                </button>
-              ) : (
-                <div className="space-y-2 p-2 bg-white rounded-lg border border-red-200 shadow-2xs">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold text-slate-700">Custom Vehicle Details</span>
-                    <button
-                      type="button"
-                      onClick={() => setIsCustomMode(false)}
-                      className="text-slate-400 hover:text-slate-600 p-0.5"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <input
-                      type="text"
-                      value={customUnit}
-                      onChange={(e) => setCustomUnit(e.target.value)}
-                      placeholder="Unit # (e.g. TRK-104)"
-                      className="px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-red-500 font-mono"
-                    />
-                    <input
-                      type="text"
-                      value={customPlate}
-                      onChange={(e) => setCustomPlate(e.target.value)}
-                      placeholder="License plate"
-                      className="px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-red-500 font-mono uppercase"
-                    />
-                  </div>
-                  <input
-                    type="text"
-                    value={customMakeModel}
-                    onChange={(e) => setCustomMakeModel(e.target.value)}
-                    placeholder="Year / Make / Model (e.g. 2022 Freightliner Cascadia)"
-                    className="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-red-500"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleApplyCustom}
-                    disabled={!customUnit.trim() && !customPlate.trim()}
-                    className="w-full py-1.5 text-xs font-bold text-white bg-red-600 hover:bg-red-700 disabled:opacity-50 rounded-lg transition cursor-pointer"
+          <div className="absolute inset-x-0 z-30 mt-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg">
+            {isCustomMode ? (
+              <div className="space-y-2 p-3">
+                <div className="flex items-center gap-1">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setIsCustomMode(false)}
+                    aria-label="Back to the list"
+                    title="Back to the list"
+                    className="-ml-2 max-sm:size-10"
                   >
-                    Select This Vehicle
-                  </button>
+                    <ArrowLeft className="size-4" />
+                  </Button>
+                  <p className="text-[13px] font-medium text-slate-900">Vehicle not listed</p>
                 </div>
-              )}
-            </div>
-
-            <div className="max-h-56 overflow-y-auto divide-y divide-slate-100">
-              {filtered.length === 0 ? (
-                <div className="p-3 text-center text-xs text-slate-500">
-                  No registered vehicles found matching &quot;{query}&quot;. Use the button above to add custom.
+                <div className="grid grid-cols-2 gap-2">
+                  <Input
+                    type="text"
+                    aria-label="Unit"
+                    value={customUnit}
+                    onChange={(e) => setCustomUnit(e.target.value)}
+                    placeholder="Unit"
+                  />
+                  <Input
+                    type="text"
+                    aria-label="Plate"
+                    value={customPlate}
+                    onChange={(e) => setCustomPlate(e.target.value)}
+                    placeholder="Plate"
+                    className="uppercase"
+                  />
                 </div>
-              ) : (
-                filtered.map((v) => {
-                  const isSelected = selectedUnitNumber === v.unitNumber;
-                  const makeModelYear = [v.year, v.make, v.model].filter(Boolean).join(' ');
+                <Input
+                  type="text"
+                  aria-label="Year, make and model"
+                  value={customMakeModel}
+                  onChange={(e) => setCustomMakeModel(e.target.value)}
+                  placeholder="Year, make and model"
+                />
+                <Button
+                  onClick={handleApplyCustom}
+                  disabled={!customUnit.trim() && !customPlate.trim()}
+                  className="w-full max-sm:min-h-11"
+                >
+                  Use this vehicle
+                </Button>
+              </div>
+            ) : (
+              <>
+                <div className="border-b border-slate-200 p-2">
+                  <Input
+                    type="text"
+                    autoFocus
+                    aria-label="Search vehicles"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Unit, plate, make or model"
+                  />
+                </div>
+                <div className="max-h-56 divide-y divide-slate-100 overflow-y-auto overscroll-contain">
+                  {filtered.length === 0 ? (
+                    <p className="px-3 py-4 text-[13px] text-slate-600">
+                      {query.trim() ? `No vehicles match “${query}”.` : 'No vehicles on your account yet.'}
+                    </p>
+                  ) : (
+                    filtered.map((v) => {
+                      const isSelected = selectedUnitNumber === v.unitNumber;
+                      const makeModelYear = [v.year, v.make, v.model].filter(Boolean).join(' ');
+                      const name = v.unitNumber ? formatUnitLabel(v.unitNumber) : makeModelYear || 'Vehicle';
 
-                  return (
-                    <div
-                      key={v.id || v.unitNumber}
-                      onClick={() => handleSelectVehicle(v)}
-                      className={`flex items-center justify-between p-2.5 hover:bg-slate-50 transition cursor-pointer text-xs ${
-                        isSelected ? 'bg-red-50/60 font-semibold' : ''
-                      }`}
-                    >
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <span className="font-bold text-slate-900 font-mono">
-                            {v.unitNumber ? `Unit #${v.unitNumber}` : 'Fleet Unit'}
-                          </span>
-                          {v.licensePlate && (
-                            <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-100 text-slate-700 border border-slate-200">
-                              {v.licensePlate}
-                            </span>
-                          )}
-                        </div>
-                        {makeModelYear && (
-                          <p className="text-[11px] text-slate-500 mt-0.5 truncate">{makeModelYear}</p>
-                        )}
-                      </div>
-                      {isSelected && <Check className="w-4 h-4 text-red-600 shrink-0 ml-2" />}
-                    </div>
-                  );
-                })
-              )}
-            </div>
+                      return (
+                        <OptionRow
+                          key={v.id || v.unitNumber}
+                          isSelected={isSelected}
+                          onSelect={() => handleSelectVehicle(v)}
+                          title={name}
+                          note={[v.licensePlate, v.unitNumber && makeModelYear].filter(Boolean).join(' · ')}
+                        />
+                      );
+                    })
+                  )}
+                </div>
+                <div className="border-t border-slate-200 p-1.5">
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      setIsCustomMode(true);
+                      setCustomUnit(query.trim());
+                    }}
+                    className="w-full justify-start max-sm:min-h-11"
+                  >
+                    <Plus className="size-4" />
+                    Use a vehicle that is not listed
+                  </Button>
+                </div>
+              </>
+            )}
           </div>
         )}
       </div>
     </div>
   );
 };
+
+interface OptionRowProps {
+  title: string;
+  note: string;
+  isSelected: boolean;
+  onSelect: () => void;
+}
+
+function OptionRow({ title, note, isSelected, onSelect }: OptionRowProps) {
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      aria-pressed={isSelected}
+      className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 px-3 py-2 text-left text-[13px] leading-5 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-slate-900"
+    >
+      <span className="min-w-0">
+        <span className="block truncate font-medium text-slate-900">{title}</span>
+        {note && <span className="block truncate text-xs leading-4.5 text-slate-500">{note}</span>}
+      </span>
+      {isSelected && <Check className="size-4 shrink-0 text-slate-900" />}
+    </button>
+  );
+}

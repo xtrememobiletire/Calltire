@@ -1,5 +1,15 @@
 import { api } from '../utils/api';
 
+export interface DashboardStats {
+  activeJobs: number;
+  completedJobs: number;
+  revenueCents: number;
+  avgAssignMinutes: number | null;
+  assignedJobsMeasured: number;
+  driversTotal: number;
+  busyDriverIds: string[];
+}
+
 export interface JobItem {
   id: string;
   jobNumber?: string;
@@ -166,6 +176,11 @@ export const jobService = {
       },
     });
     return res.data?.data || { jobs: 0, fleetJobs: 0, bookings: 0, invoices: 0 };
+  },
+
+  async getDashboardStats(countryCode: string, timeframe: string): Promise<DashboardStats> {
+    const res = await api.get('/jobs/dashboard-stats', { params: { countryCode, timeframe } });
+    return res.data.data;
   },
 
   async getJobById(id: string): Promise<JobItem> {

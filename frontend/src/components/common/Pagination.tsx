@@ -1,4 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { cn } from '../../utils/cn';
+import Button from '../ui/Button';
 
 interface PaginationProps {
   currentPage: number;
@@ -18,44 +20,37 @@ export default function Pagination({
   const safeTotalPages = Math.max(1, totalPages || 1);
 
   return (
-    <div className={`flex items-center justify-between px-4 py-3 bg-white border-t border-slate-200/90 rounded-b-xl select-none ${className}`}>
-      <div className="text-xs text-slate-500 font-medium">
-        {totalCount !== undefined ? (
-          <span>
-            Showing page <strong className="text-slate-800 font-bold">{currentPage}</strong> of{' '}
-            <strong className="text-slate-800 font-bold">{safeTotalPages}</strong> ({totalCount} total records)
-          </span>
-        ) : (
-          <span>
-            Page <strong className="text-slate-800 font-bold">{currentPage}</strong> of{' '}
-            <strong className="text-slate-800 font-bold">{safeTotalPages}</strong>
-          </span>
-        )}
-      </div>
-      <div className="flex items-center gap-1.5">
-        <button
-          type="button"
+    <div
+      className={cn(
+        'flex items-center justify-between gap-3 border-t border-slate-200 bg-white px-4 py-3 sm:px-5',
+        className
+      )}
+    >
+      <p className="text-xs tabular-nums text-slate-500">
+        Page {currentPage} of {safeTotalPages}
+        {totalCount !== undefined && ` · ${totalCount} in total`}
+      </p>
+      <div className="flex shrink-0 items-center gap-2">
+        <Button
+          size="sm"
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage <= 1}
-          className="btn-secondary px-2.5 py-1 text-xs disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer inline-flex items-center gap-1"
-          aria-label="Previous Page"
+          aria-label="Previous page"
+          className="min-h-11 sm:min-h-8"
         >
-          <ChevronLeft className="w-3.5 h-3.5" />
-          <span>Prev</span>
-        </button>
-        <span className="px-2.5 py-1 text-xs font-bold text-slate-700 bg-slate-50 rounded-md border border-slate-200 font-mono">
-          {currentPage} / {safeTotalPages}
-        </span>
-        <button
-          type="button"
+          <ChevronLeft className="size-4" />
+          Previous
+        </Button>
+        <Button
+          size="sm"
           onClick={() => onPageChange(currentPage + 1)}
           disabled={currentPage >= safeTotalPages}
-          className="btn-secondary px-2.5 py-1 text-xs disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer inline-flex items-center gap-1"
-          aria-label="Next Page"
+          aria-label="Next page"
+          className="min-h-11 sm:min-h-8"
         >
-          <span>Next</span>
-          <ChevronRight className="w-3.5 h-3.5" />
-        </button>
+          Next
+          <ChevronRight className="size-4" />
+        </Button>
       </div>
     </div>
   );

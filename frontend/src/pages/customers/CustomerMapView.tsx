@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Search, RefreshCw, MapPin } from 'lucide-react';
+import { Search, RefreshCw } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
 import CustomerMap from '../../components/maps/CustomerMap';
 import { mapService, type MapCustomer } from '../../services/mapService';
 import { useTenant } from '../../context/TenantContext';
+import Button from '../../components/ui/Button';
+import Input from '../../components/ui/Input';
+import { cn } from '../../utils/cn';
 
 export default function CustomerMapView() {
   const { country } = useTenant();
@@ -27,85 +30,66 @@ export default function CustomerMapView() {
   });
 
   return (
-    <div className="space-y-4 max-w-7xl mx-auto pb-12">
-      <div className="flex items-center justify-between">
-        <PageHeader
-          title="Customer Geographic Map"
-          subtitle="Mapbox spatial distribution of retail and membership accounts"
+    <div>
+      <PageHeader
+        title="Customer map"
+        subtitle="Customers without a map position are not shown."
+        actions={
+          <Button onClick={() => refetch()}>
+            <RefreshCw size={16} />
+            Refresh
+          </Button>
+        }
+      />
+
+      <div className="grid overflow-clip rounded-xl border border-slate-200 bg-white lg:h-[calc(100dvh-13rem)] lg:max-h-[45rem] lg:min-h-[28rem] lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <CustomerMap
+          customers={filtered}
+          selectedCustomerId={selectedCustomerId}
+          onSelectCustomer={(c: MapCustomer) => setSelectedCustomerId(c.id)}
+          height="100%"
+          className="h-80 lg:h-full"
         />
-        <button
-          type="button"
-          onClick={() => refetch()}
-          className="btn-secondary text-xs px-3 py-1.5 flex items-center gap-1.5 cursor-pointer"
-        >
-          <RefreshCw className="w-3.5 h-3.5" />
-          <span>Refresh</span>
-        </button>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        {/* Map Canvas (8 cols) */}
-        <div className="lg:col-span-8">
-          <CustomerMap
-            customers={filtered}
-            selectedCustomerId={selectedCustomerId}
-            onSelectCustomer={(c: MapCustomer) => setSelectedCustomerId(c.id)}
-            height="620px"
-          />
-        </div>
-
-        {/* Directory Sidebar (4 cols) */}
-        <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-2xs flex flex-col h-[620px] overflow-hidden">
-          <div className="p-3.5 border-b border-slate-100 space-y-2">
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search customers by name, phone..."
-                className="w-full pl-9 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
-              />
-            </div>
-            <p className="text-[11px] text-slate-500">
-              Showing <b>{filtered.length}</b> customer locations
+        <div className="flex max-h-[32rem] min-h-0 flex-col border-t border-slate-200 lg:max-h-none lg:border-l lg:border-t-0">
+          <div className="relative shrink-0 border-b border-slate-200 p-3">
+            <Search className="pointer-events-none absolute left-6 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
+            <Input
+              type="search"
+              aria-label="Search customers"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Name, phone or address"
+              className="pl-9"
+            />
+          </div>
+          {isLoading || filtered.length === 0 ? (
+            <p className="px-4 py-10 text-center text-[13px] text-slate-500">
+              {isLoading ? 'Loading customers' : 'No customers match.'}
             </p>
-          </div>
-
-          <div className="flex-1 overflow-y-auto divide-y divide-slate-100 p-2 space-y-1">
-            {isLoading ? (
-              <div className="p-8 text-center text-xs text-slate-400">Loading customers...</div>
-            ) : filtered.length === 0 ? (
-              <div className="p-8 text-center text-xs text-slate-400">No customers found</div>
-            ) : (
-              filtered.map((c) => {
-                const isSelected = selectedCustomerId === c.id;
-                return (
-                  <div
-                    key={c.id}
+          ) : (
+            <ul className="min-h-0 flex-1 divide-y divide-slate-100 overflow-y-auto">
+              {filtered.map((c) => (
+                <li key={c.id}>
+                  <button
+                    type="button"
+                    aria-pressed={selectedCustomerId === c.id}
                     onClick={() => setSelectedCustomerId(c.id)}
-                    className={`p-3 rounded-xl cursor-pointer transition border text-left space-y-1 ${
-                      isSelected
-                        ? 'bg-emerald-50/60 border-emerald-200 shadow-2xs'
-                        : 'bg-white hover:bg-slate-50 border-transparent'
-                    }`}
+                    className={cn(
+                      'block w-full cursor-pointer px-4 py-3 text-left text-xs leading-4.5 text-slate-500 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-slate-900',
+                      selectedCustomerId === c.id ? 'bg-slate-100' : 'hover:bg-slate-50'
+                    )}
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-slate-900">{c.fullName}</span>
-                      <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
-                        {c.customerType}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-slate-500 flex items-start gap-1">
-                      <MapPin className="w-3 h-3 text-emerald-600 shrink-0 mt-0.5" />
-                      <span>{c.address || 'Address on file'}</span>
-                    </p>
-                    <p className="text-[11px] text-blue-600 font-medium">📞 {c.phone}</p>
-                  </div>
-                );
-              })
-            )}
-          </div>
+                    <span className="block text-[13px] font-medium leading-5 text-slate-900">{c.fullName}</span>
+                    <span className="block">
+                      {c.customerType === 'MEMBERSHIP' ? 'Member · ' : ''}
+                      <span className="tabular-nums">{c.phone}</span>
+                    </span>
+                    <span className="block">{c.address || 'No address recorded'}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </div>
     </div>

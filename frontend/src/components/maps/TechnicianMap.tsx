@@ -4,6 +4,7 @@ import { useMapbox } from '../../hooks/useMapbox';
 import { MAPBOX_TOKEN } from '../../constants/mapboxConfig';
 import { Navigation, Locate, ExternalLink } from 'lucide-react';
 import { mapService } from '../../services/mapService';
+import Button from '../ui/Button';
 
 interface TechnicianMapProps {
   address: string;
@@ -185,7 +186,7 @@ export const TechnicianMap: React.FC<TechnicianMapProps> = ({
             <b style="color: #dc2626;">Our Location (Breakdown)${jobCode ? ` #${jobCode}` : ''}</b><br/>
             <b>${customerName}</b><br/>
             ${customerPhone ? `<span style="color: #059669; font-weight: bold;">${customerPhone}</span><br/>` : ''}
-            <span style="color: #64748b; font-size: 11px;">${address}</span>
+            <span style="color: #64748b; font-size: 12px;">${address}</span>
           </div>
         `);
 
@@ -219,7 +220,7 @@ export const TechnicianMap: React.FC<TechnicianMapProps> = ({
         const dPopup = new mapboxgl.Popup({ offset: 20 }).setHTML(`
           <div style="font-family: inherit; font-size: 12px; color: #1e3a8a; padding: 2px;">
             <b style="color: #2563eb;">Driver Current Location</b><br/>
-            <span style="font-size: 11px; color: #475569;">Live GPS Connected</span>
+            <span style="font-size: 12px; color: #475569;">Live GPS Connected</span>
           </div>
         `);
 
@@ -319,7 +320,7 @@ export const TechnicianMap: React.FC<TechnicianMapProps> = ({
         const [midLng, midLat] = routeCoords[midIndex];
         const midEl = document.createElement('div');
         midEl.innerHTML = `
-          <div style="background: rgba(15, 23, 42, 0.92); color: white; padding: 2px 7px; border-radius: 9999px; font-weight: 800; font-size: 10px; border: 1.5px solid #60a5fa; box-shadow: 0 4px 10px rgba(0,0,0,0.35); display: flex; align-items: center; gap: 4px; pointer-events: none;">
+          <div style="background: rgba(15, 23, 42, 0.92); color: white; padding: 2px 7px; border-radius: 9999px; font-weight: 800; font-size: 12px; border: 1.5px solid #60a5fa; box-shadow: 0 4px 10px rgba(0,0,0,0.35); display: flex; align-items: center; gap: 4px; pointer-events: none;">
             <span style="color: #60a5fa;">🚗 Shortest Way:</span>
             <span>${distanceKm} KM</span>
           </div>
@@ -356,13 +357,13 @@ export const TechnicianMap: React.FC<TechnicianMapProps> = ({
           <div className="flex items-center gap-2 flex-wrap">
             {distanceKm !== null && (
               <div className="bg-blue-500/20 text-blue-300 border border-blue-500/40 px-2.5 py-0.5 rounded-lg flex items-center gap-1.5">
-                <span className="text-[10px] uppercase font-bold text-slate-400">Shortest Driving Way:</span>
+                <span className="text-xs font-bold text-slate-400">Shortest Driving Way:</span>
                 <span className="text-xs font-black font-mono">{distanceKm} KM</span>
               </div>
             )}
             {driveEtaMins !== null && (
               <div className="bg-blue-500/20 text-blue-300 border border-blue-500/40 px-2.5 py-0.5 rounded-lg flex items-center gap-1.5">
-                <span className="text-[10px] uppercase font-bold text-slate-400">Drive ETA:</span>
+                <span className="text-xs font-bold text-slate-400">Drive ETA:</span>
                 <span className="text-xs font-black font-mono">~{driveEtaMins} MINS</span>
               </div>
             )}
@@ -376,16 +377,16 @@ export const TechnicianMap: React.FC<TechnicianMapProps> = ({
               📍
             </div>
             <div className="min-w-0">
-              <span className="text-[10px] uppercase font-black tracking-wider text-rose-400 block">
+              <span className="text-xs font-black text-rose-400 block">
                 Our Location (Breakdown)
               </span>
-              <p className="font-bold text-slate-100 truncate text-[11px] mt-0.5">
+              <p className="font-bold text-slate-100 truncate text-xs mt-0.5">
                 {customerName}
                 {customerPhone && (
                   <span className="text-slate-400 font-normal font-mono ml-1.5">({customerPhone})</span>
                 )}
               </p>
-              <p className="text-[11px] text-slate-400 truncate">{address || 'Location on file'}</p>
+              <p className="text-xs text-slate-400 truncate">{address || 'Location on file'}</p>
             </div>
           </div>
 
@@ -395,17 +396,17 @@ export const TechnicianMap: React.FC<TechnicianMapProps> = ({
               🚗
             </div>
             <div className="min-w-0">
-              <span className="text-[10px] uppercase font-black tracking-wider text-blue-400 block">
+              <span className="text-xs font-black text-blue-400 block">
                 Driver Location (Live GPS)
               </span>
-              <p className="font-bold text-slate-100 truncate text-[11px] mt-0.5">
+              <p className="font-bold text-slate-100 truncate text-xs mt-0.5">
                 {driverCoords
                   ? `Telemetry: ${Math.abs(driverCoords[1]).toFixed(4)}° ${driverCoords[1] >= 0 ? 'N' : 'S'}, ${Math.abs(driverCoords[0]).toFixed(4)}° ${driverCoords[0] >= 0 ? 'E' : 'W'}`
                   : isTrackingDriver
                   ? 'Acquiring satellite telemetry...'
                   : 'GPS Standby'}
               </p>
-              <p className="text-[10px] text-emerald-400 font-semibold flex items-center gap-1">
+              <p className="text-xs text-emerald-400 font-semibold flex items-center gap-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping inline-block" />
                 <span>Live driver vehicle tracking</span>
               </p>
@@ -418,7 +419,7 @@ export const TechnicianMap: React.FC<TechnicianMapProps> = ({
       <div className="relative rounded-xl overflow-hidden border border-slate-200/90 shadow-2xs">
         {/* Floating Action Controls */}
         <div className="absolute top-2.5 right-2.5 z-10 flex items-center gap-1.5">
-          <button
+          <Button
             type="button"
             onClick={() => {
               if (navigator.geolocation) {
@@ -441,17 +442,17 @@ export const TechnicianMap: React.FC<TechnicianMapProps> = ({
               }
             }}
             title="Recenter on driver position"
-            className="bg-white/95 hover:bg-white text-slate-700 px-2.5 py-1.5 rounded-lg text-[11px] font-bold shadow-xs border border-slate-200 flex items-center gap-1.5 transition backdrop-blur-xs cursor-pointer"
+            size="sm"
           >
             <Locate className="w-3.5 h-3.5 text-blue-600" />
             <span>Driver GPS</span>
-          </button>
+          </Button>
 
           <a
             href={navUrl}
             target="_blank"
             rel="noreferrer"
-            className="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold shadow-xs border border-emerald-700 flex items-center gap-1.5 transition cursor-pointer"
+            className="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1.5 rounded-lg text-xs font-bold shadow-xs border border-emerald-700 flex items-center gap-1.5 transition cursor-pointer"
           >
             <Navigation className="w-3.5 h-3.5 text-white" />
             <span>Google Maps</span>
@@ -460,7 +461,7 @@ export const TechnicianMap: React.FC<TechnicianMapProps> = ({
         </div>
 
         {trackingError && (
-          <div className="absolute bottom-2 left-2 right-2 z-10 bg-amber-50/95 border border-amber-200 rounded-lg p-2 text-[10px] text-amber-800 backdrop-blur-xs">
+          <div className="absolute bottom-2 left-2 right-2 z-10 bg-amber-50/95 border border-amber-200 rounded-lg p-2 text-xs text-amber-800 backdrop-blur-xs">
             {trackingError}
           </div>
         )}

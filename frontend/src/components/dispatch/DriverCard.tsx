@@ -29,7 +29,7 @@ export default function DriverCard({ driver, onSelect }: DriverCardProps) {
           </div>
           <div>
             <h4 className="text-sm font-bold text-slate-900">{driver.name}</h4>
-            <p className="text-[11px] text-slate-500 font-mono">{driver.phone}</p>
+            <p className="text-xs text-slate-500 font-mono">{driver.phone}</p>
           </div>
         </div>
         <StatusBadge status={driver.status} />
@@ -49,7 +49,7 @@ export default function DriverCard({ driver, onSelect }: DriverCardProps) {
       </div>
 
       {driver.location && (
-        <div className="flex items-center gap-1 text-[11px] text-slate-500 truncate">
+        <div className="flex items-center gap-1 text-xs text-slate-500 truncate">
           <MapPin size={12} className="text-red-500 shrink-0" />
           <span className="truncate">{driver.location}</span>
         </div>

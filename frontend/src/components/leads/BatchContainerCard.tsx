@@ -1,12 +1,8 @@
-import { 
-  Play, 
-  CheckCircle2, 
-  Clock, 
-  ArrowRight,
-  Send,
-  XSquare,
-  RotateCcw
-} from 'lucide-react';
+import type { MouseEvent } from 'react';
+import { formatDate } from '../../utils/date';
+import { openRow } from '../jobs/jobDisplay';
+import Button from '../ui/Button';
+import { regionName, shortDate } from './leadDisplay';
 
 export interface BatchItem {
   id: string;
@@ -33,6 +29,7 @@ interface BatchContainerCardProps {
   isAdmin?: boolean;
 }
 
+/** One batch in the list: what it is, how far the calling has come, and what can be done with it. The whole row opens it. */
 export default function BatchContainerCard({
   batch,
   onInspect,
@@ -44,7 +41,6 @@ export default function BatchContainerCard({
 }: BatchContainerCardProps) {
   const isScheduled = batch.status === 'SCHEDULED';
   const isActive = batch.status === 'ACTIVE';
-  const isCompleted = batch.status === 'COMPLETED';
 
   const total = Number(batch.totalLeads) || 0;
   const unassigned = Number(batch.unassignedLeads) || 0;
@@ -52,151 +48,85 @@ export default function BatchContainerCard({
   const completed = Number(batch.completedLeads) || 0;
 
   const completedPct = total > 0 ? Math.round((completed / total) * 100) : 0;
-  const flagEmoji = batch.countryCode === 'US' ? '🇺🇸' : batch.countryCode === 'UK' ? '🇬🇧' : '🇨🇦';
+  const currentPass = batch.currentPass || 1;
+  const canDistribute = isActive && onDistribute && unassigned > 0;
+
+  const run = (action: () => void) => (e: MouseEvent) => {
+    e.stopPropagation();
+    action();
+  };
 
   return (
-    <div className="bg-white border border-slate-200 hover:border-slate-300 rounded-xl p-4 shadow-2xs hover:shadow-xs transition flex flex-col justify-between gap-3.5">
-      {/* Top Header */}
-      <div>
-        <div className="flex items-start justify-between gap-2 mb-2">
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1 font-mono text-[11px] font-bold uppercase px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-slate-700">
-              <span>{flagEmoji}</span>
-              <span>{batch.countryCode}</span>
-            </span>
-
-            <span className="inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 border border-purple-200">
-              Pass #{batch.currentPass || 1}/{batch.maxPasses || 4}
-            </span>
-
-            {isActive && (
-              <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                Live Campaign
-              </span>
-            )}
-            {isScheduled && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200">
-                <Clock size={11} className="text-slate-500" />
-                Scheduled
-              </span>
-            )}
-            {isCompleted && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200">
-                <CheckCircle2 size={11} className="text-slate-500" />
-                Completed
-              </span>
-            )}
-          </div>
-
-          <span className="text-[11px] font-mono text-slate-400">
-            {new Date(batch.createdAt).toLocaleDateString()}
-          </span>
-        </div>
-
-        <h3 className="text-sm font-bold text-slate-900 truncate" title={batch.batchName}>
-          {batch.batchName}
-        </h3>
-
-        {batch.scheduledDate && (
-          <p className="text-[11px] text-slate-500 mt-1 flex items-center gap-1 font-mono">
-            <Clock size={11} className="text-slate-400" />
-            <span>Target: {new Date(batch.scheduledDate).toLocaleString()}</span>
-          </p>
-        )}
-      </div>
-
-      {/* Progress & Metrics */}
-      <div className="space-y-2.5">
-        <div className="flex items-center justify-between text-xs text-slate-600 font-medium">
-          <span>Campaign Progress</span>
-          <span className="font-mono text-slate-900 font-bold">{completedPct}% exhausted</span>
-        </div>
-
-        {/* Sleek Minimal Progress Bar */}
-        <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
-          <div 
-            style={{ width: `${completedPct}%` }} 
-            className="h-full bg-red-600 transition-all duration-300 rounded-full" 
-          />
-        </div>
-
-        {/* Unified Neutral Counter Tiles */}
-        <div className="grid grid-cols-4 gap-1.5 pt-1 text-center font-mono">
-          <div className="bg-slate-50 rounded-lg p-2 border border-slate-200/60">
-            <div className="text-[10px] uppercase font-medium text-slate-500">Total</div>
-            <div className="text-xs font-bold text-slate-900 mt-0.5">{total}</div>
-          </div>
-          <div className="bg-slate-50 rounded-lg p-2 border border-slate-200/60">
-            <div className="text-[10px] uppercase font-medium text-slate-500">Uncalled</div>
-            <div className="text-xs font-bold text-slate-900 mt-0.5">{unassigned}</div>
-          </div>
-          <div className="bg-slate-50 rounded-lg p-2 border border-slate-200/60">
-            <div className="text-[10px] uppercase font-medium text-slate-500">In Calling</div>
-            <div className="text-xs font-bold text-slate-900 mt-0.5">{held}</div>
-          </div>
-          <div className="bg-slate-50 rounded-lg p-2 border border-slate-200/60">
-            <div className="text-[10px] uppercase font-medium text-slate-500">Done</div>
-            <div className="text-xs font-bold text-slate-900 mt-0.5">{completed}</div>
-          </div>
-        </div>
-      </div>
-
-      {/* Action Footer */}
-      <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+    <li
+      onClick={openRow(() => onInspect(batch.id))}
+      className="grid cursor-pointer gap-x-8 gap-y-3 px-4 py-4 transition-colors hover:bg-slate-50 sm:px-5 @min-[56rem]:grid-cols-[minmax(0,1fr)_15rem_24rem] @min-[56rem]:items-center"
+    >
+      <div className="min-w-0">
         <button
           type="button"
-          onClick={() => onInspect(batch.id)}
-          className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs transition cursor-pointer shadow-2xs"
+          className="cursor-pointer break-words rounded-sm text-left text-sm font-semibold leading-5 text-slate-900 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
         >
-          <span>Inspect Leads</span>
-          <ArrowRight size={13} />
+          {batch.batchName}
         </button>
-
-        {isAdmin && isScheduled && onStart && (
-          <button
-            type="button"
-            onClick={() => onStart(batch.id)}
-            className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer border border-slate-200"
-            title="Start Batch Immediately"
-          >
-            <Play size={13} />
-          </button>
-        )}
-
-        {isAdmin && onRevive && (
-          <button
-            type="button"
-            onClick={() => onRevive(batch)}
-            className="p-2 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-bold transition cursor-pointer"
-            title={`Revive Campaign for Pass #${(batch.currentPass || 1) + 1}`}
-          >
-            <RotateCcw size={13} />
-          </button>
-        )}
-
-        {isAdmin && isActive && onDistribute && unassigned > 0 && (
-          <button
-            type="button"
-            onClick={() => onDistribute(batch.id)}
-            className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer border border-slate-200"
-            title="Distribute to Online VAs"
-          >
-            <Send size={13} />
-          </button>
-        )}
-
-        {isAdmin && isActive && onClose && (
-          <button
-            type="button"
-            onClick={() => onClose(batch.id)}
-            className="p-2 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-700 border border-slate-200 hover:border-rose-200 text-xs font-bold transition cursor-pointer"
-            title="Close / Complete Batch Early"
-          >
-            <XSquare size={13} />
-          </button>
+        <p className="text-xs leading-4.5 text-slate-500">
+          {regionName(batch.countryCode)} · Pass {currentPass} of {batch.maxPasses || 4} · Added {shortDate(batch.createdAt)}
+        </p>
+        {batch.scheduledDate && (
+          <p className="text-xs leading-4.5 text-slate-500">Scheduled for {formatDate(batch.scheduledDate)}</p>
         )}
       </div>
-    </div>
+
+      <div className="text-xs leading-4.5 tabular-nums text-slate-500">
+        <p className="flex justify-between gap-3">
+          <span className="font-medium text-slate-900">
+            {completed} of {total} closed
+          </span>
+          <span>{completedPct}%</span>
+        </p>
+        <div aria-hidden="true" className="my-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100">
+          <div style={{ width: `${completedPct}%` }} className="h-full rounded-full bg-slate-900" />
+        </div>
+        <p>
+          {unassigned} waiting · {held} with callers
+        </p>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 @min-[56rem]:justify-end">
+        {isAdmin && isScheduled && onStart && (
+          <Button size="sm" className="max-sm:min-h-11" onClick={run(() => onStart(batch.id))}>
+            Start now
+          </Button>
+        )}
+        {isAdmin && canDistribute && (
+          <Button
+            size="sm"
+            className="max-sm:min-h-11"
+            title="Gives waiting leads to the callers in the selected region"
+            onClick={run(() => onDistribute(batch.id))}
+          >
+            Hand out leads
+          </Button>
+        )}
+        {isAdmin && onRevive && (
+          <Button size="sm" className="max-sm:min-h-11" onClick={run(() => onRevive(batch))}>
+            New pass
+          </Button>
+        )}
+        {isAdmin && isActive && onClose && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="max-sm:min-h-11"
+            title="Ends calling on this batch now"
+            onClick={run(() => onClose(batch.id))}
+          >
+            Close batch
+          </Button>
+        )}
+        <Button size="sm" className="max-sm:min-h-11" onClick={run(() => onInspect(batch.id))}>
+          Open
+        </Button>
+      </div>
+    </li>
   );
 }

@@ -1,7 +1,11 @@
-import { useState } from 'react';
-import { Trash2, Wrench } from 'lucide-react';
+import { useId, useState } from 'react';
+import { Minus, Plus, X } from 'lucide-react';
 import { SERVICES_CATALOG } from '../../constants/services';
 import { formatCurrency, centsToDollars, dollarsToCents } from '../../utils/currency';
+import Button from '../ui/Button';
+import Input from '../ui/Input';
+import Select from '../ui/Select';
+import ChoiceButton from './ChoiceButton';
 
 export interface SelectedServiceItem {
   serviceId: string;
@@ -11,6 +15,14 @@ export interface SelectedServiceItem {
   quantity: number;
   notes?: string;
 }
+
+const TIRE_PRESETS = [1, 2, 4, 6, 8, 10, 18];
+
+const CATEGORY_LABELS: Record<SelectedServiceItem['category'], string> = {
+  TIRE_SERVICE: 'Tire',
+  ROADSIDE_ASSISTANCE: 'Roadside',
+  MAINTENANCE: 'Maintenance',
+};
 
 export interface MultiServiceSelectorProps {
   items?: SelectedServiceItem[];
@@ -47,7 +59,7 @@ export default function MultiServiceSelector({
   discountLabel,
   allowPriceEdit = true,
   showTaxToggle = true,
-  title = 'Services & Breakdown Work Order',
+  title = 'Services',
   hidePricing = false,
   showTireSelector = false,
   tireCount = 1,
@@ -56,7 +68,8 @@ export default function MultiServiceSelector({
   const activeItems = selectedItems || items || [];
   const handleToggleTax = setIsTaxIncluded || onToggleTaxIncluded || (() => {});
   const [selectedCatalogId, setSelectedCatalogId] = useState<string>('');
-  const [isCustomTires, setIsCustomTires] = useState<boolean>(![1, 2, 4, 6, 8, 10, 18].includes(tireCount));
+  const [isCustomTires, setIsCustomTires] = useState<boolean>(!TIRE_PRESETS.includes(tireCount));
+  const id = useId();
   const hasTireService = activeItems.some((i) => i.category === 'TIRE_SERVICE');
   const shouldRenderTireBar = showTireSelector || !!onTireCountChange || hasTireService;
 
@@ -141,278 +154,206 @@ export default function MultiServiceSelector({
 
   const totalCents = isTaxIncluded ? netSubtotalCents : netSubtotalCents + taxCents;
 
-  return (
-    <div className="space-y-3">
-      {/* Selector Header & Add Dropdown */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-        <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-          <Wrench className="w-3.5 h-3.5 text-red-600" />
-          <span>{title} <span className="text-red-500">*</span></span>
-        </label>
+  const money = (cents: number) => formatCurrency(centsToDollars(cents), currencySymbol);
 
-        {/* Add Service Dropdown Picker */}
-        <div className="flex items-center gap-2">
-          <select
-            value={selectedCatalogId}
-            onChange={(e) => {
-              setSelectedCatalogId(e.target.value);
-              handleAddService(e.target.value);
-            }}
-            className="text-xs font-medium px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-700 hover:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-500/20 cursor-pointer shadow-2xs"
-          >
-            <option value="">+ Add Service to Ticket...</option>
-            {SERVICES_CATALOG.map((cat) => (
-              <option key={cat.id} value={cat.id}>
-                {hidePricing
-                  ? cat.name
-                  : `${cat.name} (${formatCurrency(centsToDollars(cat.defaultPriceCents), currencySymbol)})`}
-              </option>
-            ))}
-          </select>
-        </div>
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {title && (
+          <label htmlFor={id} className="text-xs font-medium text-slate-700">
+            {title}
+            <span className="text-red-600"> *</span>
+          </label>
+        )}
+        <Select
+          id={id}
+          aria-label={title ? undefined : 'Add a service'}
+          value={selectedCatalogId}
+          onChange={(e) => {
+            setSelectedCatalogId(e.target.value);
+            handleAddService(e.target.value);
+          }}
+          className={title ? 'sm:w-72' : undefined}
+        >
+          <option value="">Add a service…</option>
+          {SERVICES_CATALOG.map((cat) => (
+            <option key={cat.id} value={cat.id}>
+              {hidePricing ? cat.name : `${cat.name} (${money(cat.defaultPriceCents)})`}
+            </option>
+          ))}
+        </Select>
       </div>
 
-      {/* Selected Service Line Items */}
       {activeItems.length === 0 ? (
-        <div className="p-4 rounded-xl border border-dashed border-slate-200 text-center bg-slate-50/50">
-          <p className="text-xs text-slate-500 font-medium">
-            No services added yet. Select a service from the dropdown above to add it to the ticket.
-          </p>
-        </div>
+        <p className="border-y border-slate-200 py-6 text-center text-[13px] text-slate-600">
+          No services yet. Pick one from the list above.
+        </p>
       ) : (
-        <div className="space-y-2">
-          {activeItems.map((item, idx) => {
-            const lineSubtotal = item.unitPriceCents * item.quantity;
-            return (
-              <div
-                key={`${item.serviceId}-${idx}`}
-                className="p-2.5 sm:p-3 rounded-xl border border-slate-200 bg-white shadow-2xs space-y-2"
-              >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  {/* Left: Service Title & Badge */}
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-xs font-bold text-slate-900 truncate">
-                        {item.serviceName}
-                      </span>
-                      <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-100 text-slate-600 uppercase">
-                        {item.category.replace('_SERVICE', '').replace('_ASSISTANCE', '')}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Right: Quantity Controls, Unit Price & Line Total */}
-                  <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
-                    {/* Quantity Counter */}
-                    <div className="flex items-center border border-slate-200 rounded-lg overflow-hidden bg-slate-50 shadow-inner">
-                      <button
-                        type="button"
-                        onClick={() => handleUpdateQuantity(idx, item.quantity - 1)}
-                        className="px-2 py-0.5 text-xs font-bold text-slate-600 hover:bg-slate-200 transition cursor-pointer"
-                        title="Decrease quantity"
-                      >
-                        -
-                      </button>
-                      <span className="px-2.5 py-0.5 text-xs font-bold font-mono text-slate-900 bg-white">
-                        {item.quantity}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => handleUpdateQuantity(idx, item.quantity + 1)}
-                        className="px-2 py-0.5 text-xs font-bold text-slate-600 hover:bg-slate-200 transition cursor-pointer"
-                        title="Increase quantity"
-                      >
-                        +
-                      </button>
-                    </div>
-
-                    {!hidePricing && (
-                      <>
-                        {/* Unit Price (Editable or Static) */}
-                        {allowPriceEdit ? (
-                          <div className="flex items-center gap-1">
-                            <span className="text-xs text-slate-400 font-mono">{currencySymbol}</span>
-                            <input
-                              type="number"
-                              step="0.01"
-                              min="0"
-                              value={centsToDollars(item.unitPriceCents)}
-                              onChange={(e) => handleUpdatePrice(idx, parseFloat(e.target.value) || 0)}
-                              className="w-20 px-2 py-1 text-xs font-mono font-bold rounded-lg border border-slate-200 text-slate-900 focus:outline-none focus:ring-1 focus:ring-red-500"
-                              title="Editable unit price"
-                            />
-                          </div>
-                        ) : (
-                          <div className="text-xs font-mono text-slate-600 font-semibold">
-                            {formatCurrency(centsToDollars(item.unitPriceCents), currencySymbol)} ea.
-                          </div>
-                        )}
-
-                        {/* Line Total */}
-                        <div className="text-right w-18 font-mono font-bold text-xs text-slate-900">
-                          {formatCurrency(centsToDollars(lineSubtotal), currencySymbol)}
-                        </div>
-                      </>
-                    )}
-
-                    {/* Remove Button */}
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveItem(idx)}
-                      className="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
-                      title="Remove item"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
+        <ul className="divide-y divide-slate-100 border-y border-slate-200">
+          {activeItems.map((item, idx) => (
+            <li key={`${item.serviceId}-${idx}`} className="space-y-2 py-3">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <div className="min-w-0 flex-1 basis-48">
+                  <p className="text-[13px] font-medium leading-5 text-slate-900">{item.serviceName}</p>
+                  <p className="text-xs text-slate-500">{CATEGORY_LABELS[item.category] ?? item.category}</p>
                 </div>
 
-                {/* Optional Line Notes (e.g. Wheel Position / Notes) */}
-                <div className="pt-1 border-t border-slate-100 flex items-center gap-2">
-                  <span className="text-[10px] uppercase font-bold text-slate-400 shrink-0">Notes / Position:</span>
-                  <input
-                    type="text"
-                    value={item.notes || ''}
-                    onChange={(e) => handleUpdateNotes(idx, e.target.value)}
-                    placeholder="e.g. Front driver-side, trailer right-rear inner, spare requested..."
-                    className="w-full px-2 py-0.5 text-[11px] text-slate-700 bg-slate-50 border border-slate-200 rounded focus:bg-white focus:outline-none focus:ring-1 focus:ring-slate-300"
-                  />
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                  <div className="flex items-center gap-1">
+                    <Button
+                      size="icon"
+                      onClick={() => handleUpdateQuantity(idx, item.quantity - 1)}
+                      aria-label={`One less ${item.serviceName}`}
+                      title="One less"
+                    >
+                      <Minus className="size-3.5" />
+                    </Button>
+                    <span className="w-7 text-center text-[13px] font-medium tabular-nums text-slate-900">
+                      {item.quantity}
+                    </span>
+                    <Button
+                      size="icon"
+                      onClick={() => handleUpdateQuantity(idx, item.quantity + 1)}
+                      aria-label={`One more ${item.serviceName}`}
+                      title="One more"
+                    >
+                      <Plus className="size-3.5" />
+                    </Button>
+                  </div>
+
+                  {!hidePricing && (
+                    <>
+                      {allowPriceEdit ? (
+                        <div className="flex items-center gap-1.5 text-[13px] text-slate-500">
+                          {currencySymbol}
+                          <Input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            value={centsToDollars(item.unitPriceCents)}
+                            onChange={(e) => handleUpdatePrice(idx, parseFloat(e.target.value) || 0)}
+                            className="w-24 tabular-nums"
+                            aria-label={`Price of one ${item.serviceName}`}
+                            title="Price of one"
+                          />
+                        </div>
+                      ) : (
+                        <span className="text-xs tabular-nums text-slate-500">{money(item.unitPriceCents)} each</span>
+                      )}
+                      <span className="min-w-20 text-right text-[13px] font-semibold tabular-nums text-slate-900">
+                        {money(item.unitPriceCents * item.quantity)}
+                      </span>
+                    </>
+                  )}
+
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => handleRemoveItem(idx)}
+                    aria-label={`Remove ${item.serviceName}`}
+                    title="Remove"
+                  >
+                    <X className="size-4" />
+                  </Button>
                 </div>
               </div>
-            );
-          })}
-        </div>
+
+              <Input
+                type="text"
+                aria-label={`Notes or wheel position for ${item.serviceName}`}
+                value={item.notes || ''}
+                onChange={(e) => handleUpdateNotes(idx, e.target.value)}
+                placeholder="Notes or wheel position, e.g. front left"
+              />
+            </li>
+          ))}
+        </ul>
       )}
 
-      {/* No. Of Tires Quick Pill Bar */}
       {shouldRenderTireBar && (
-        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/90 space-y-2">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-red-500"></span>
-              No. Of Tires Required:
-            </span>
-            <div className="flex items-center gap-1.5 flex-wrap">
-              {[1, 2, 4, 6, 8, 10, 18].map((preset) => {
-                const isSelected = !isCustomTires && tireCount === preset;
-                return (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => {
-                      setIsCustomTires(false);
-                      onTireCountChange?.(preset);
-                    }}
-                    className={`px-2.5 py-1 text-xs font-bold rounded-lg border transition cursor-pointer ${
-                      isSelected
-                        ? 'bg-red-50 border-red-500 text-red-700 shadow-2xs'
-                        : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-100'
-                    }`}
-                  >
-                    {preset} {preset === 1 ? 'Tire' : 'Tires'}
-                  </button>
-                );
-              })}
-              <button
-                type="button"
-                onClick={() => setIsCustomTires(true)}
-                className={`px-2.5 py-1 text-xs font-bold rounded-lg border transition cursor-pointer ${
-                  isCustomTires
-                    ? 'bg-red-50 border-red-500 text-red-700 shadow-2xs'
-                    : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-100'
-                }`}
+        <div role="group" aria-labelledby={`${id}-tires`} className="space-y-1.5">
+          <p id={`${id}-tires`} className="text-xs font-medium text-slate-700">
+            Number of tires
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            {TIRE_PRESETS.map((preset) => (
+              <ChoiceButton
+                key={preset}
+                selected={!isCustomTires && tireCount === preset}
+                onClick={() => {
+                  setIsCustomTires(false);
+                  onTireCountChange?.(preset);
+                }}
+                aria-label={`${preset} ${preset === 1 ? 'tire' : 'tires'}`}
+                className="min-w-11 tabular-nums"
               >
-                Custom
-              </button>
-            </div>
-          </div>
-
-          {isCustomTires && (
-            <div className="flex items-center gap-2 pt-1 border-t border-slate-200">
-              <span className="text-[11px] font-semibold text-slate-600">Enter Exact Tire Count:</span>
-              <div className="flex items-center border border-slate-200 rounded-lg overflow-hidden bg-white shadow-2xs">
-                <button
-                  type="button"
+                {preset}
+              </ChoiceButton>
+            ))}
+            <ChoiceButton selected={isCustomTires} onClick={() => setIsCustomTires(true)}>
+              Other
+            </ChoiceButton>
+            {isCustomTires && (
+              <div className="flex items-center gap-1">
+                <Button
+                  size="icon"
                   onClick={() => onTireCountChange?.(Math.max(1, (tireCount || 1) - 1))}
-                  className="px-2.5 py-1 text-xs font-bold text-slate-600 hover:bg-slate-100 transition cursor-pointer"
+                  aria-label="One tire less"
+                  title="One less"
                 >
-                  -
-                </button>
-                <input
+                  <Minus className="size-3.5" />
+                </Button>
+                <Input
                   type="number"
                   min="1"
                   max="100"
+                  aria-label="Exact number of tires"
                   value={tireCount || 1}
                   onChange={(e) => onTireCountChange?.(Math.max(1, parseInt(e.target.value) || 1))}
-                  className="w-16 px-2 py-1 text-xs font-mono font-bold text-center text-slate-900 border-x border-slate-200 focus:outline-none"
+                  className="w-16 text-center tabular-nums"
                 />
-                <button
-                  type="button"
+                <Button
+                  size="icon"
                   onClick={() => onTireCountChange?.((tireCount || 1) + 1)}
-                  className="px-2.5 py-1 text-xs font-bold text-slate-600 hover:bg-slate-100 transition cursor-pointer"
+                  aria-label="One tire more"
+                  title="One more"
                 >
-                  +
-                </button>
+                  <Plus className="size-3.5" />
+                </Button>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       )}
 
-      {/* Tax Setting & Live Summary Card */}
       {!hidePricing && (
-        <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-          {/* Tax Toggle / Status */}
-          {showTaxToggle ? (
-            <label className="flex items-center gap-2 cursor-pointer select-none">
+        <div className="flex flex-col justify-between gap-4 border-t border-slate-200 pt-4 sm:flex-row">
+          {showTaxToggle && (
+            <label className="flex min-h-6 cursor-pointer items-start gap-2 text-[13px] leading-5 text-slate-700">
               <input
                 type="checkbox"
                 checked={isTaxIncluded}
                 onChange={(e) => handleToggleTax(e.target.checked)}
-                className="w-4 h-4 rounded text-red-600 focus:ring-red-500 border-slate-300 cursor-pointer"
+                className="mt-0.5 size-4 shrink-0 cursor-pointer"
               />
-              <span className="font-semibold text-slate-700">
-                Quote includes tax / Tax-exempt (No added tax)
-              </span>
+              Price includes tax, or no tax applies
             </label>
-          ) : (
-            <span className="text-slate-500 font-semibold text-[11px]">
-              Direct Ingress &bull; Commercial Dispatch Rates
-            </span>
           )}
 
-          {/* Live Financial Totals */}
-          <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-xs font-mono justify-end">
-            <div>
-              <span className="text-slate-500">Subtotal: </span>
-              <span className="font-bold text-slate-800">
-                {formatCurrency(centsToDollars(subtotalCents), currencySymbol)}
-              </span>
-            </div>
-
+          <dl className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-1 text-[13px] tabular-nums text-slate-600 sm:ml-auto">
+            <dt>Subtotal</dt>
+            <dd className="text-right text-slate-900">{money(subtotalCents)}</dd>
             {discountCents > 0 && (
-              <div className="text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                <span className="text-emerald-600 font-medium">
-                  {discountLabel || `Discount (-${discountPercent}%)`}:{' '}
-                </span>
-                <span>-{formatCurrency(centsToDollars(discountCents), currencySymbol)}</span>
-              </div>
+              <>
+                <dt>{discountLabel || `Discount (${discountPercent}%)`}</dt>
+                <dd className="text-right text-slate-900">-{money(discountCents)}</dd>
+              </>
             )}
-
-            <div>
-              <span className="text-slate-500">Tax ({Math.round(taxRate * 100)}%): </span>
-              <span className="font-bold text-slate-800">
-                {isTaxIncluded ? '$0.00' : formatCurrency(centsToDollars(taxCents), currencySymbol)}
-              </span>
-            </div>
-
-            <div className="pl-2 border-l border-slate-200">
-              <span className="text-slate-500">Total: </span>
-              <span className="font-black text-red-600 text-sm">
-                {formatCurrency(centsToDollars(totalCents), currencySymbol)}
-              </span>
-            </div>
-          </div>
+            <dt>Tax ({Math.round(taxRate * 100)}%)</dt>
+            <dd className="text-right text-slate-900">{money(taxCents)}</dd>
+            <dt className="font-semibold text-slate-900">Total</dt>
+            <dd className="text-right font-semibold text-slate-900">{money(totalCents)}</dd>
+          </dl>
         </div>
       )}
     </div>

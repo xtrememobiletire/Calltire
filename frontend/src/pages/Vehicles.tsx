@@ -5,6 +5,7 @@ import VehicleTable from '../components/vehicles/VehicleTable';
 import EmptyState from '../components/ui/EmptyState';
 import { TableSkeleton } from '../components/common/Skeleton';
 import { useVehicles } from '../hooks/useVehicles';
+import Input from '../components/ui/Input';
 
 export default function Vehicles() {
   const [search, setSearch] = useState('');
@@ -31,12 +32,12 @@ export default function Vehicles() {
       <div className="card-surface p-3 flex items-center">
         <div className="relative flex-1">
           <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input
+          <Input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by license plate, make, model, or tire size (e.g. 225/65R17)..."
-            className="input-base pl-8 py-1.5 text-xs"
+            className="pl-8"
           />
         </div>
       </div>

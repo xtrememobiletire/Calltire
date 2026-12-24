@@ -28,24 +28,3 @@ export function TableSkeleton({ rows = 6, cols = 5 }: TableSkeletonProps) {
     </div>
   );
 }
-
-interface CardSkeletonProps {
-  count?: number;
-}
-
-export function CardSkeleton({ count = 4 }: CardSkeletonProps) {
-  return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 animate-pulse">
-      {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="card-surface p-4 sm:p-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="h-3 bg-slate-200 rounded w-24" />
-            <div className="w-8 h-8 bg-slate-100 rounded-lg" />
-          </div>
-          <div className="h-7 bg-slate-200 rounded w-32" />
-          <div className="h-3 bg-slate-100 rounded w-20" />
-        </div>
-      ))}
-    </div>
-  );
-}

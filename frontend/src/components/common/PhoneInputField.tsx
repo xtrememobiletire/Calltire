@@ -1,5 +1,8 @@
-import { Phone, AlertTriangle, Check, Loader2 } from 'lucide-react';
+import { useId } from 'react';
+import { Loader2 } from 'lucide-react';
 import { formatAsYouType, validateAndNormalizePhone } from '../../utils/phone';
+import { cn } from '../../utils/cn';
+import Input from '../ui/Input';
 
 interface PhoneInputFieldProps {
   value: string;
@@ -20,7 +23,7 @@ export default function PhoneInputField({
   value,
   onChange,
   countryCode = 'CA',
-  label = 'Phone Number',
+  label = 'Phone number',
   stepNumber,
   required = true,
   placeholder,
@@ -30,77 +33,56 @@ export default function PhoneInputField({
   showVerifiedBadge = true,
   className = '',
 }: PhoneInputFieldProps) {
+  const id = useId();
+  const messageId = `${id}-message`;
   const normCountry = (countryCode || 'CA').toUpperCase();
-  const countryDialText = normCountry === 'UK' ? '+44 (UK)' : normCountry === 'US' ? '+1 (US)' : '+1 (CA)';
   const prefix = normCountry === 'UK' ? '+44' : '+1';
   const defaultPlaceholder = normCountry === 'UK' ? '7123 456789' : '(416) 555-0199';
 
   const validation = value ? validateAndNormalizePhone(value, normCountry) : null;
-  const isError = Boolean(value && validation && !validation.isValid);
-  const isValid = Boolean(value && validation && validation.isValid);
-
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const formatted = formatAsYouType(e.target.value, normCountry);
-    onChange(formatted);
-  };
+  const isError = Boolean(validation && !validation.isValid);
+  const isValid = Boolean(validation?.isValid);
 
   return (
     <div className={className}>
-      <div className="flex items-center justify-between mb-1.5">
-        <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-          {stepNumber !== undefined && (
-            <span className="w-4 h-4 rounded-full bg-red-100 text-red-700 text-[10px] font-mono flex items-center justify-center font-bold shrink-0">
-              {stepNumber}
-            </span>
-          )}
-          <Phone className="w-3.5 h-3.5 text-red-600 shrink-0" />
-          <span>
-            {label} {required && <span className="text-red-500">*</span>}
-          </span>
-        </label>
-        <span className="text-[11px] font-mono text-slate-400">
-          Country Dial: <strong className="text-slate-700 font-bold">{countryDialText}</strong>
-        </span>
-      </div>
+      <label htmlFor={id} className="mb-1.5 block text-xs font-medium text-slate-700">
+        {stepNumber !== undefined && `${stepNumber}. `}
+        {label}
+        {required && <span className="text-red-600"> *</span>}
+      </label>
 
-      <div
-        className={`relative flex rounded-xl border transition-all shadow-2xs overflow-hidden bg-white ${
-          isError
-            ? 'border-red-400 focus-within:ring-2 focus-within:ring-red-500/20 focus-within:border-red-500'
-            : 'border-slate-200 focus-within:ring-2 focus-within:ring-red-500/20 focus-within:border-red-500'
-        } ${disabled ? 'bg-slate-50 opacity-70 cursor-not-allowed' : ''}`}
-      >
-        <span className="inline-flex items-center px-3.5 text-xs font-mono font-bold text-slate-600 bg-slate-50 border-r border-slate-200 select-none shrink-0">
+      <div className="relative flex">
+        <span className="inline-flex shrink-0 select-none items-center rounded-l-lg border border-r-0 border-slate-300 bg-slate-50 px-3 text-sm tabular-nums text-slate-600">
           {prefix}
         </span>
-        <input
+        <Input
+          id={id}
           type="tel"
           value={value}
-          onChange={handleInputChange}
+          onChange={(e) => onChange(formatAsYouType(e.target.value, normCountry))}
           placeholder={placeholder || defaultPlaceholder}
           required={required}
           autoFocus={autoFocus}
           disabled={disabled}
-          className="w-full px-3.5 py-2.5 text-sm rounded-r-xl font-mono font-bold text-slate-900 placeholder:text-slate-400 focus:outline-none bg-transparent"
+          aria-invalid={isError || undefined}
+          aria-describedby={isError || (isValid && showVerifiedBadge) ? messageId : undefined}
+          className={cn('min-w-0 rounded-l-none tabular-nums', isSearching && 'pr-9')}
         />
         {isSearching && (
-          <div className="flex items-center pr-3 shrink-0">
-            <Loader2 className="w-4 h-4 text-slate-400 animate-spin" />
-          </div>
+          <span role="status" aria-label="Looking up this number" className="absolute right-3 top-1/2 -translate-y-1/2">
+            <Loader2 className="size-4 animate-spin text-slate-500" />
+          </span>
         )}
       </div>
 
       {isError && validation?.error && (
-        <p className="text-[11px] text-red-600 font-medium mt-1 flex items-center gap-1">
-          <AlertTriangle size={12} className="shrink-0" />
-          <span>{validation.error}</span>
+        <p id={messageId} className="mt-1 text-xs text-red-700">
+          {validation.error}
         </p>
       )}
-
-      {isValid && showVerifiedBadge && validation && (
-        <p className="text-[11px] text-emerald-600 font-semibold mt-1 flex items-center gap-1">
-          <Check size={12} className="shrink-0" />
-          <span>Verified format: {validation.normalized}</span>
+      {isValid && showVerifiedBadge && (
+        <p id={messageId} className="mt-1 text-xs tabular-nums text-slate-500">
+          Valid number: {validation?.normalized}
         </p>
       )}
     </div>
