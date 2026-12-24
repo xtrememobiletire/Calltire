@@ -276,12 +276,12 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false }: Sideba
         <div className="h-16 flex items-center justify-between px-4 border-b border-slate-100 bg-white shrink-0">
           <div className={`flex items-center gap-2 ${isCollapsed ? 'md:justify-center md:w-full' : ''}`}>
             <img 
-              src="/logo.png?v=4" 
+              src="/logo-on-light.png" 
               alt="CALL TIRE Inc." 
               loading="eager"
               decoding="async"
               fetchPriority="high"
-              className={isCollapsed ? "h-8 w-8 object-contain rounded-md shrink-0" : "h-10 sm:h-11 w-auto max-w-[145px] object-contain rounded-md shrink-0 drop-shadow-xs"} 
+              className={isCollapsed ? "h-8 w-14 object-contain shrink-0" : "h-10 sm:h-11 w-auto max-w-[145px] object-contain shrink-0"} 
             />
             {(!isCollapsed || isOpen) && (
               <div className="min-w-0">

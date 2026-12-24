@@ -377,9 +377,9 @@ export default function InvoicePdfModal({
                 <div>
                   <div className="flex items-center gap-4">
                     <img
-                      src="/logo.png?v=4"
+                      src="/logo-on-light.png"
                       alt="CALL TIRE Inc."
-                      className="h-16 sm:h-20 w-auto object-contain rounded-lg shrink-0"
+                      className="h-16 sm:h-20 w-auto object-contain shrink-0"
                     />
                     <div>
                       <p className="text-xs font-bold text-red-600 uppercase tracking-wider">

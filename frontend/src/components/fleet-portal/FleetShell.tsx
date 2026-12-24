@@ -72,7 +72,7 @@ export default function FleetShell({ tab, onTabChange, counts, fleet, regionCode
             aria-label="Call Tire, go to overview"
             className="cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
           >
-            <img src="/logo.png?v=4" alt="" className="h-10 w-auto max-w-36 object-contain" />
+            <img src="/logo-on-light.png" alt="" className="h-10 w-auto max-w-36 object-contain" />
           </button>
           <Button
             variant="ghost"

@@ -192,7 +192,7 @@ export default function ExternalDriverDispatch() {
     <main className="min-h-dvh bg-slate-50 px-3 py-4 text-sm leading-5 text-slate-700 sm:py-8">
       <div className="mx-auto max-w-md">
         <header className="mb-4 flex items-center gap-3 px-1">
-          <img src="/logo.png?v=4" alt="" className="h-9 w-auto object-contain" />
+          <img src="/logo-on-light.png" alt="" className="h-9 w-auto object-contain" />
           <div className="min-w-0">
             <p className="font-semibold text-slate-900">Call Tire Inc.</p>
             {job.externalCompanyName && <p className="break-words">Job for {job.externalCompanyName}</p>}
