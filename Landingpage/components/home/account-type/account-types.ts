@@ -28,8 +28,8 @@ export const ACCOUNT_OPTIONS: Record<AccountKey, AccountOption> = {
     ],
     ctaLabel: "Register Fleet",
     ctaHref: "/fleet-solutions#create-fleet-account",
-    imageSrc: "https://res.cloudinary.com/ebjikx52/image/upload/v1792426861/xtreme/landing/fleet-manager_jpg.jpg",
-    imageAlt: "Commercial Freight and Fleet Van Logistics",
+    imageSrc: "/images/semi-truck.jpg",
+    imageAlt: "Black semi truck with a red trailer",
     imageTag: "Active Fleet Telemetry",
     summaryText:
       "Manage your entire fleet with one account, dedicated support, maintenance alerts, and flexible weekly billing.",

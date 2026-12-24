@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { SectionHeading } from "@/components/layout/section";
 
 interface BrandItem {
   id: string;
@@ -81,40 +82,14 @@ function MarqueeRow({
 
 export default function AboutBrandsMarquee() {
   return (
-    <section className="relative z-10 w-full bg-transparent text-zinc-950 dark:text-white py-10 sm:py-16 lg:py-20 border-t border-black/5 dark:border-white/5 overflow-hidden">
-      {/* 
-        ========================================================================
-        HEADER SECTION
-        ========================================================================
-      */}
-      <div className="max-w-6xl mx-auto px-3.5 xs:px-4 sm:px-6 mb-6 sm:mb-12">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6 pb-5 sm:pb-6 border-b border-black/10 dark:border-white/10">
-          {/* Left: Tag + Headline */}
-          <div className="space-y-2 sm:space-y-3">
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 bg-[var(--brand-primary)]/85 inline-block shrink-0 rounded-none shadow-sm" />
-              <span className="text-[11px] xs:text-xs font-mono font-bold tracking-widest uppercase text-zinc-600 dark:text-zinc-400">
-                Our Network
-              </span>
-            </div>
-
-            <h2 className="text-xl xs:text-2xl sm:text-3xl md:text-4xl lg:text-[38px] font-bold tracking-tight uppercase text-zinc-950 dark:text-white font-sans select-none">
-              Brands We Work With
-            </h2>
-          </div>
-
-          {/* Right: Two-Tone Mission Text */}
-          <div className="md:max-w-md lg:max-w-lg">
-            <p className="text-xs xs:text-sm sm:text-base md:text-lg leading-snug tracking-tight font-medium">
-              <span className="text-zinc-950 dark:text-white font-extrabold">
-                At CALL TIRE Inc.,{" "}
-              </span>
-              <span className="text-zinc-600 dark:text-zinc-400 font-normal">
-                Expert mobile tire and wheel care for every major vehicle brand
-              </span>
-            </p>
-          </div>
-        </div>
+    <section className="section-y w-full overflow-hidden">
+      <div className="container-layout">
+        <SectionHeading
+          eyebrow="Our Network"
+          title="Brands We"
+          accent="Work With"
+          description="Expert mobile tire and wheel care for every major vehicle brand."
+        />
       </div>
 
       {/* 

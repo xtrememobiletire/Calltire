@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import SpecularButton from "./specular-button";
+import Button from "@/components/ui/button";
 import HeroInteractiveHub from "./hero/hero-interactive-hub";
 import HeroDynamicPhoneBar from "./hero-dynamic-phone-bar";
 
@@ -106,15 +106,10 @@ export default function HeroSection({
 
   return (
     <div className="w-full flex flex-col items-center">
-      {/* 
-        HERO BANNER WITH RESPONSIVE BACKGROUND VIDEO:
-        - Pulls up behind the floating navbar (-mt-24 sm:-mt-28 lg:-mt-32)
-        - Single video stream loaded conditionally by media query
-        - Pure dark vignette overlay with zero foggy gray background at the bottom
-      */}
+      {/* Runs behind the transparent navbar. Only the video that matches the viewport is loaded. */}
       <section
         ref={sectionRef}
-        className="relative w-full overflow-hidden flex flex-col items-center justify-center min-h-[100dvh] bg-black -mt-24 sm:-mt-28 lg:-mt-32 text-center"
+        className="relative w-full overflow-hidden flex flex-col items-center justify-center min-h-dvh bg-black text-center"
       >
         {/* Background Video Layer: z-0 */}
         <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
@@ -148,50 +143,39 @@ export default function HeroSection({
 
           {/* Subtle Dark Vignette & Contrast Overlays */}
           <div className="absolute inset-0 bg-black/30" />
-          <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-transparent to-black/80" />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-transparent to-[#0c0d10]" />
         </div>
 
         {/* Foreground Content */}
-        <div className="relative z-20 w-full max-w-4xl mx-auto px-4 sm:px-6 flex flex-col items-center justify-center my-auto pt-20 xs:pt-24 sm:pt-28 lg:pt-32 pb-14 sm:pb-20">
+        <div className="container-layout relative z-20 flex flex-col items-center pt-24 pb-16 lg:pt-28 lg:pb-20">
           {/* Main Title: 3 words + Anytime. Anywhere. */}
-          <h1 className="mt-0 text-[28px] xs:text-3xl sm:text-5xl lg:text-6xl xl:text-7xl font-extrabold tracking-tight text-white mb-3 sm:mb-4 leading-[1.12] sm:leading-[1.08] max-w-4xl drop-shadow-[0_4px_24px_rgba(0,0,0,0.85)]">
+          <h1 className="mb-5 max-w-5xl text-[2.1rem] font-extrabold leading-[1.08] tracking-tight text-white sm:text-6xl lg:text-7xl">
             {titleLine1} <br />
-            <span className="font-serif italic font-normal text-[var(--brand-primary)] drop-shadow-[0_2px_16px_rgba(200,16,46,0.5)]">
+            <span className="font-serif italic font-normal text-[var(--brand-primary)]">
               {titleItalic}
             </span>
           </h1>
 
           {/* Subheading */}
-          <p className="max-w-xl sm:max-w-2xl mx-auto text-sm xs:text-base sm:text-lg text-zinc-100 mb-5 sm:mb-6 leading-relaxed font-normal drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] px-2 sm:px-0">
+          <p className="mb-8 max-w-2xl text-base leading-relaxed text-zinc-200 sm:text-lg">
             {description}
           </p>
 
           {/* Center Action Buttons */}
-          <div className="flex flex-col items-center justify-center gap-2 w-full xs:w-auto">
-            <div className="flex flex-col xs:flex-row items-center justify-center gap-3 sm:gap-4 w-full xs:w-auto">
-              <SpecularButton
-                label={ctaText}
-                href={ctaHref}
-                variant="crimson"
-              />
-              <SpecularButton
-                label="Register Your Fleet"
-                href="/fleet-solutions"
-                variant="white"
-              />
+          <div className="flex w-full flex-col items-center gap-5">
+            <div className="flex w-full flex-col justify-center gap-3 xs:w-auto xs:flex-row sm:gap-4">
+              <Button href={ctaHref} arrow>
+                {ctaText}
+              </Button>
+              <Button href="/fleet-solutions" variant="light">
+                Register Your Fleet
+              </Button>
             </div>
-            <span className="text-xs font-semibold tracking-wider uppercase text-zinc-200 drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)] mt-2">
-              Your Safety — Our Mission
-            </span>
+            <span className="text-sm font-medium text-zinc-300">Your Safety — Our Mission</span>
             <HeroDynamicPhoneBar />
           </div>
         </div>
 
-        {/* Soft Blurred Gradient Border Diffuser between Hero and Interactive Hub */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute bottom-0 left-0 right-0 h-12 sm:h-16 z-10 backdrop-blur-md bg-gradient-to-b from-transparent via-[#eceef2]/40 to-[#eceef2] dark:via-black/50 dark:to-black/90"
-        />
       </section>
 
       {/* HERO INTERACTIVE HUB ARCHITECTURE */}

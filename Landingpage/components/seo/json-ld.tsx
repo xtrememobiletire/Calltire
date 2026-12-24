@@ -11,7 +11,7 @@ export function OrganizationSchema() {
         "alternateName": "CALL TIRE Inc. Solutions",
         "url": "https://calltire.net",
         "logo": "https://calltire.net/logo.png?v=4",
-        "image": "https://res.cloudinary.com/ebjikx52/image/upload/v1792426881/xtreme/landing/service-mobile-van_jpg.jpg",
+        "image": "https://res.cloudinary.com/ebjikx52/image/upload/v1792426883/xtreme/landing/service-tire-change_jpg.jpg",
         "description": "24/7 on-demand mobile tire repair, tire replacement, roadside assistance, and commercial fleet management solutions delivered directly to your location.",
         "telephone": "+1-804-326-5442",
         "email": "info@calltire.net",

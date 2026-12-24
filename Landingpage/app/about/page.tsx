@@ -32,7 +32,7 @@ export const metadata: Metadata = {
     type: "website",
     images: [
       {
-        url: "https://res.cloudinary.com/ebjikx52/image/upload/v1792426881/xtreme/landing/service-mobile-van_jpg.jpg",
+        url: "https://res.cloudinary.com/ebjikx52/image/upload/v1792426883/xtreme/landing/service-tire-change_jpg.jpg",
         width: 1200,
         height: 630,
         alt: "About CALL TIRE Inc. - 24/7 Roadside Tire Team",
@@ -45,7 +45,7 @@ export const metadata: Metadata = {
     description:
       "Learn how CALL TIRE Inc. revolutionizes tire care. Certified mobile technicians delivering fast, transparent, and reliable roadside tire service.",
     images: [
-      "https://res.cloudinary.com/ebjikx52/image/upload/v1792426881/xtreme/landing/service-mobile-van_jpg.jpg",
+      "https://res.cloudinary.com/ebjikx52/image/upload/v1792426883/xtreme/landing/service-tire-change_jpg.jpg",
     ],
   },
 };

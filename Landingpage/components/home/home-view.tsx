@@ -12,9 +12,9 @@ import Testimonials from "@/components/home/testimonials";
 
 export default function HomeView() {
   return (
-    <PageShell>
+    <PageShell heroBehindNav>
       <div id="home" className="w-full flex flex-col flex-1">
-        {/* Section 1: Hero Section (Headline, CTA & 6-card Fleet Gallery Showcase) */}
+        {/* Section 1: Hero Section (headline, CTAs and service hub) */}
         <HeroSection />
 
         {/* 24/7 Fleet Dispatch Contact Bar (Directly beneath Hero) */}
@@ -26,7 +26,7 @@ export default function HomeView() {
         {/* Section 2: Services Cards (24/7 Mobile Service & Fleet Solutions) */}
         <ServicesCards />
 
-        {/* Section 3: Wireframe Mobile Tire Showcase (XTREMEMOBILE TIRE SOLUTIONS + Box + Picture) */}
+        {/* Section 3: Wireframe Mobile Tire Showcase */}
         <MobileTireShowcase />
 
         {/* Section 4: Choose Your Account Type (Fleet Manager vs Personal Membership) */}

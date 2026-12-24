@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     type: "website",
     images: [
       {
-        url: "https://res.cloudinary.com/ebjikx52/image/upload/v1792426881/xtreme/landing/service-mobile-van_jpg.jpg",
+        url: "https://res.cloudinary.com/ebjikx52/image/upload/v1792426883/xtreme/landing/service-tire-change_jpg.jpg",
         width: 1200,
         height: 630,
         alt: "Book 24/7 Mobile Tire Service",
@@ -38,7 +38,7 @@ export const metadata: Metadata = {
     description:
       "Need tire help right now? Book on-demand mobile tire repair or replacement in minutes. Fast 24/7 dispatch directly to your exact location.",
     images: [
-      "https://res.cloudinary.com/ebjikx52/image/upload/v1792426881/xtreme/landing/service-mobile-van_jpg.jpg",
+      "https://res.cloudinary.com/ebjikx52/image/upload/v1792426883/xtreme/landing/service-tire-change_jpg.jpg",
     ],
   },
 };

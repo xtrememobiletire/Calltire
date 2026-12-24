@@ -3,14 +3,14 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { LOGIN_URL } from "@/lib/config";
-import SpecularButton from "@/components/home/specular-button";
+import Button from "@/components/ui/button";
 
 // Pool of 6 high-resolution commercial fleet and mobile service pictures
 const FLEET_IMAGES: string[] = [
   "https://res.cloudinary.com/ebjikx52/image/upload/v1792426863/xtreme/landing/fleet-trucks_jpg.jpg",
-  "https://res.cloudinary.com/ebjikx52/image/upload/v1792426881/xtreme/landing/service-mobile-van_jpg.jpg",
+  "/images/semi-truck.jpg",
   "https://res.cloudinary.com/ebjikx52/image/upload/v1792426883/xtreme/landing/service-tire-change_jpg.jpg",
-  "https://res.cloudinary.com/ebjikx52/image/upload/v1792426864/xtreme/landing/fleet-vans_jpg.jpg",
+  "/images/mountain-road-truck.jpg",
   "https://res.cloudinary.com/ebjikx52/image/upload/v1792426873/xtreme/landing/mobile-tire-service_jpg.jpg",
   "https://res.cloudinary.com/ebjikx52/image/upload/v1792426886/xtreme/landing/tire-service-wheel_jpg.jpg",
 ];
@@ -88,10 +88,10 @@ function FleetPhotoCard({ config, currentImage }: { config: CardConfig; currentI
       </div>
 
       {/* Subtle Blueprint Crosshair Marks (+) at the 4 corners */}
-      <span className="absolute top-2.5 xs:top-3 left-2.5 xs:left-3 font-mono text-[10px] xs:text-xs text-white/50 select-none pointer-events-none z-20">+</span>
-      <span className="absolute top-2.5 xs:top-3 right-2.5 xs:right-3 font-mono text-[10px] xs:text-xs text-white/50 select-none pointer-events-none z-20">+</span>
-      <span className="absolute bottom-2.5 xs:bottom-3 left-2.5 xs:left-3 font-mono text-[10px] xs:text-xs text-white/50 select-none pointer-events-none z-20">+</span>
-      <span className="absolute bottom-2.5 xs:bottom-3 right-2.5 xs:right-3 font-mono text-[10px] xs:text-xs text-white/50 select-none pointer-events-none z-20">+</span>
+      <span className="absolute top-2.5 xs:top-3 left-2.5 xs:left-3 font-mono text-xs text-white/50 select-none pointer-events-none z-20">+</span>
+      <span className="absolute top-2.5 xs:top-3 right-2.5 xs:right-3 font-mono text-xs text-white/50 select-none pointer-events-none z-20">+</span>
+      <span className="absolute bottom-2.5 xs:bottom-3 left-2.5 xs:left-3 font-mono text-xs text-white/50 select-none pointer-events-none z-20">+</span>
+      <span className="absolute bottom-2.5 xs:bottom-3 right-2.5 xs:right-3 font-mono text-xs text-white/50 select-none pointer-events-none z-20">+</span>
     </div>
   );
 }
@@ -109,18 +109,12 @@ export default function FleetHero() {
   }, []);
 
   return (
-    <section className="relative z-10 w-full bg-transparent text-zinc-950 dark:text-white pt-6 sm:pt-10 lg:pt-12 overflow-hidden">
+    <section className="w-full overflow-hidden pt-12 sm:pt-16">
       
-      {/* ========================================================================
-          FLEET HERO HEADER & CALL TO ACTION (Matching Wireframe)
-          - Line 1: "Free Your Operations from Roadside Stress"
-          - Line 2: "Manage Your Entire Fleet – We do it all"
-          - Buttons matching Home Hero (Specular Buttons)
-          ======================================================================== */}
-      <div className="max-w-4xl mx-auto px-3.5 xs:px-4 sm:px-6 text-center space-y-5 sm:space-y-7">
+      <div className="container-layout flex flex-col items-center gap-7 text-center">
         
         {/* Main Headline */}
-        <h1 className="text-2xl xs:text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-zinc-950 dark:text-white leading-tight select-none">
+        <h1 className="text-balance text-[2.25rem] font-extrabold leading-[1.08] tracking-tight text-zinc-950 sm:text-5xl lg:text-[3.5rem] dark:text-white">
           <span className="block">
             Free Your Operations from Roadside Stress
           </span>
@@ -132,30 +126,16 @@ export default function FleetHero() {
           </span>
         </h1>
 
-        {/* Action Buttons matching Home Hero (Specular Buttons) */}
-        <div className="pt-2 flex flex-col items-center justify-center gap-2 w-full xs:w-auto">
-          <div className="flex flex-col xs:flex-row items-center justify-center gap-3 xs:gap-4 w-full xs:w-auto">
-            <SpecularButton
-              label="Register Fleet"
-              onClick={() => {
-                const target = document.getElementById("create-fleet-account");
-                if (target) {
-                  target.scrollIntoView({ behavior: "smooth", block: "start" });
-                }
-              }}
-              variant="crimson"
-              className="w-full xs:w-auto"
-            />
-            <SpecularButton
-              label="Sign In to Fleet"
-              href={LOGIN_URL}
-              variant="white"
-              className="w-full xs:w-auto"
-            />
+        <div className="flex w-full flex-col items-center gap-5">
+          <div className="flex w-full flex-col justify-center gap-3 xs:w-auto xs:flex-row sm:gap-4">
+            <Button href="#create-fleet-account" arrow>
+              Register Fleet
+            </Button>
+            <Button href={LOGIN_URL} variant="secondary">
+              Sign In to Fleet
+            </Button>
           </div>
-          <span className="text-[11px] xs:text-xs font-semibold tracking-wider uppercase text-zinc-500 dark:text-zinc-400 mt-2">
-            Your Safety — Our Mission
-          </span>
+          <span className="text-sm font-medium text-zinc-600 dark:text-zinc-400">Your Safety — Our Mission</span>
         </div>
 
       </div>
@@ -168,7 +148,7 @@ export default function FleetHero() {
           - Scrolling reveals the full height of the cards
           - Rotates through 6 authentic fleet pictures cleanly
           ======================================================================== */}
-      <div className="relative w-full flex items-start justify-center mt-8 sm:mt-14 pb-20 sm:pb-36 lg:pb-44 px-2 sm:px-4 overflow-visible">
+      <div className="relative w-full flex items-start justify-center mt-8 sm:mt-14 pb-6 sm:pb-10 px-2 sm:px-4 overflow-visible">
         <div className="relative flex items-start justify-center w-full max-w-[1440px] select-none">
           {CARDS_CONFIG.map((config) => {
             const currentImg = FLEET_IMAGES[(config.initialIndex + photoStep) % FLEET_IMAGES.length];

@@ -8,7 +8,7 @@
   --neutral-light: #eceef2;
   --neutral-dark: #0f172a;
 
-  /* XtremeCRM Brand: Dynamic Crimson Red */
+  /* Call Tire Brand: Dynamic Crimson Red */
   --brand-primary: #dc2626;
   --brand-secondary: #b91c1c;
   --brand-light: #fef2f2;
@@ -111,32 +111,17 @@
   --color-surface-dark-border: rgba(255, 255, 255, 0.1);
 }
 
+/* Shared page width and side padding: every section and the navbar line up on it */
 @utility container-layout {
   width: 100%;
-  max-width: 72rem;
-  margin-left: auto;
-  margin-right: auto;
-  padding-left: 1rem;
-  padding-right: 1rem;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 4vw, 3rem);
 }
 
-@utility btn-primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  border-radius: 0px;
-  background-color: var(--brand-primary);
-  color: #ffffff;
-  padding: 0.625rem 1.25rem;
-  font-size: 0.875rem;
-  font-weight: 600;
-  transition: all 150ms ease-in-out;
-
-  &:hover {
-    background-color: var(--brand-secondary);
-    box-shadow: 0 10px 15px -3px rgba(220, 38, 38, 0.25);
-  }
+/* Shared vertical spacing between sections */
+@utility section-y {
+  padding-block: clamp(4rem, 7vw, 6.5rem);
 }
 
 @theme inline {
@@ -190,8 +175,27 @@
   html,
   body {
     @apply font-sans bg-background text-foreground;
-    overflow-x: hidden;
-    max-width: 100vw;
+  }
+  html {
+    /* Anchor links stop below the fixed navbar */
+    scroll-padding-top: 6rem;
+  }
+  body {
+    /* clip, not hidden: hidden would break position: sticky */
+    overflow-x: clip;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation: none !important;
+      transition: none !important;
+    }
   }
 
   /* Thin elegant custom scrollbar for desktop scroll containers & modals */

@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { Section, SectionHeading } from "@/components/layout/section";
 
 interface TestimonialItem {
   id: string;
@@ -70,60 +71,23 @@ export default function Testimonials() {
   const current = TESTIMONIALS[activeIndex];
 
   return (
-    <motion.section
-      initial={{ opacity: 0, y: 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-80px" }}
-      transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-      className="relative z-10 w-full max-w-6xl mx-auto px-3.5 xs:px-4 sm:px-6 py-8 sm:py-14"
-    >
-      {/* 
-        Main Testimonial Card:
-        - Header kept INSIDE the box
-        - Full-width legible quote layout
-        - Outer shell rounded-2xl
-        - Circular status progress on active client avatar with freeze-in-place pause-on-hover
-      */}
-      <div
-        onMouseEnter={() => setIsPaused(true)}
-        onMouseLeave={() => setIsPaused(false)}
-        className="relative w-full rounded-2xl bg-white/80 dark:bg-[#0c0d10] backdrop-blur-md border border-black/10 dark:border-white/10 p-4 xs:p-6 sm:p-8 lg:p-10 overflow-hidden shadow-2xl transition-all"
-      >
-        {/* Subtle Ambient Crimson Glow */}
-        <div className="pointer-events-none absolute -right-24 -top-24 w-96 h-96 bg-[var(--brand-primary)]/10 blur-3xl rounded-full" />
-        <div className="pointer-events-none absolute -left-20 -bottom-20 w-80 h-80 bg-[var(--brand-primary)]/10 blur-3xl rounded-full" />
-
-        {/* Section Header INSIDE the card */}
-        <div className="text-left mb-6 sm:mb-9">
-          <div className="flex items-center gap-2.5 mb-2 sm:mb-2.5">
-            <span className="w-2.5 h-2.5 sm:w-3 sm:h-3 bg-black dark:bg-[var(--brand-primary)] inline-block shrink-0 shadow-sm rounded-none" />
-            <span className="text-[11px] xs:text-xs sm:text-sm font-bold tracking-widest uppercase text-zinc-800 dark:text-zinc-200 font-sans">
-              Trusted by commercial teams
-            </span>
-          </div>
-          <h2 className="text-xl xs:text-2xl sm:text-3xl md:text-4xl tracking-tight text-zinc-950 dark:text-white">
-            <span className="font-sans font-extrabold text-zinc-950 dark:text-white">
-              What our clients{" "}
-            </span>
-            <span className="font-serif italic font-normal text-[var(--brand-primary)]">
-              say
-            </span>
-          </h2>
-        </div>
-
-        {/* Interactive Layout: Avatars on left, full-width active quote on right */}
-        <div className="flex flex-col md:flex-row items-start md:items-center gap-5 sm:gap-8 lg:gap-10 w-full">
+    <Section>
+      <SectionHeading eyebrow="Trusted by commercial teams" title="What our clients" accent="say" />
+      <div onMouseEnter={() => setIsPaused(true)} onMouseLeave={() => setIsPaused(false)}>
+        <div className="flex flex-col gap-8 border-t border-black/15 pt-10 lg:flex-row lg:items-start lg:gap-16 dark:border-white/15">
           {/* Client Avatar Row with Smooth SVG Progress Ring */}
-          <div className="shrink-0 flex items-center justify-start gap-2 xs:gap-2.5 sm:gap-3.5 select-none overflow-x-auto max-w-full pb-1 md:pb-0">
+          <div className="flex shrink-0 items-center gap-3 select-none">
             {TESTIMONIALS.map((item, idx) => {
               const isActive = idx === activeIndex;
 
               return (
-                <div
+                <button
                   key={item.id}
+                  type="button"
                   onClick={() => handleSelectClient(idx)}
-                  className="relative flex items-center justify-center cursor-pointer transition-transform duration-200 group/avatar shrink-0 min-w-[40px] min-h-[40px]"
-                  title={`${item.name} - ${item.company}`}
+                  aria-label={`Show the review by ${item.name}, ${item.company}`}
+                  aria-pressed={isActive}
+                  className="flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
                 >
                   {isActive ? (
                     /* Active Avatar with SVG Circular Progress Ring */
@@ -183,13 +147,13 @@ export default function Testimonials() {
                       />
                     </div>
                   )}
-                </div>
+                </button>
               );
             })}
           </div>
 
           {/* Active Testimonial Quote & Author Bio */}
-          <div className="flex-1 min-w-0 w-full flex flex-col justify-center text-left">
+          <div className="min-h-[15rem] min-w-0 flex-1 sm:min-h-[11rem]">
             <AnimatePresence mode="wait">
               <motion.div
                 key={current.id}
@@ -197,20 +161,20 @@ export default function Testimonials() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -6 }}
                 transition={{ duration: 0.25, ease: "easeOut" }}
-                className="w-full space-y-2 sm:space-y-2.5"
+                className="space-y-6"
               >
                 {/* Quote Text */}
-                <p className="w-full text-xs xs:text-sm sm:text-base lg:text-lg text-zinc-700 dark:text-zinc-200 leading-relaxed font-normal">
+                <p className="max-w-4xl text-xl font-medium leading-relaxed tracking-tight text-zinc-900 sm:text-2xl dark:text-white">
                   &ldquo;{current.quote}&rdquo;
                 </p>
 
                 {/* Author Credentials */}
-                <div className="pt-1 text-[11px] xs:text-xs sm:text-sm text-zinc-600 dark:text-zinc-400">
+                <div className="text-base text-zinc-600 dark:text-zinc-400">
                   <span className="font-bold text-[var(--neutral-dark)]">
                     {current.name}
                   </span>
-                  <span>, {current.role} @ </span>
-                  <span className="font-semibold text-[var(--brand-primary)]">
+                  <span>, {current.role}, </span>
+                  <span className="font-semibold text-[var(--neutral-dark)]">
                     {current.company}
                   </span>
                 </div>
@@ -219,6 +183,6 @@ export default function Testimonials() {
           </div>
         </div>
       </div>
-    </motion.section>
+    </Section>
   );
 }

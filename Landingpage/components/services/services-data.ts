@@ -137,7 +137,7 @@ export const SERVICE_CATEGORIES: ServiceCategory[] = [
         title: "Wheel Balancing & Rotation",
         shortDesc: "High-precision dynamic wheel balancing and tire position rotation for maximum tire longevity.",
         iconName: "Disc",
-        image: "https://res.cloudinary.com/ebjikx52/image/upload/v1792426864/xtreme/landing/fleet-vans_jpg.jpg",
+        image: "/images/mountain-road-truck.jpg",
         stats: {
           badge: "Vibration-Free Road Contact",
           duration: "25-35 Mins",
@@ -215,7 +215,7 @@ export const SERVICE_CATEGORIES: ServiceCategory[] = [
         title: "Roadside Assistance (24/7)",
         shortDesc: "All-hours priority emergency dispatch with real-time GPS technician tracking.",
         iconName: "Clock",
-        image: "https://res.cloudinary.com/ebjikx52/image/upload/v1792426862/xtreme/landing/fleet-semi_jpg.jpg",
+        image: "/images/semi-truck.jpg",
         stats: {
           badge: "24/7 Priority Emergency Dispatch",
           duration: "Under 35 Mins Response",
@@ -235,7 +235,7 @@ export const SERVICE_CATEGORIES: ServiceCategory[] = [
         title: "Spare Tire Change",
         shortDesc: "Rapid roadside installation of your vehicle's spare or donut tire when you suffer a blowout.",
         iconName: "Wrench",
-        image: "https://res.cloudinary.com/ebjikx52/image/upload/v1792426881/xtreme/landing/service-mobile-van_jpg.jpg",
+        image: "https://res.cloudinary.com/ebjikx52/image/upload/v1792426894/xtreme/landing/wheel-detail_jpg.jpg",
         stats: {
           badge: "Rapid Roadside Spare Install",
           duration: "15-25 Mins",
@@ -275,7 +275,7 @@ export const SERVICE_CATEGORIES: ServiceCategory[] = [
         title: "Car Lockout / Locksmith",
         shortDesc: "Damage-free, non-destructive vehicle entry when your keys are locked inside.",
         iconName: "KeyRound",
-        image: "https://res.cloudinary.com/ebjikx52/image/upload/v1792426864/xtreme/landing/fleet-vans_jpg.jpg",
+        image: "/images/mountain-road-truck.jpg",
         stats: {
           badge: "Damage-Free Automotive Lockout",
           duration: "15-25 Mins",

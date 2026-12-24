@@ -64,30 +64,20 @@ export default function AboutMissionSection() {
   const animFrameRef = useRef<number | null>(null);
 
   useEffect(() => {
-    // Locate the active scroll container:
-    // PageShell renders <div ref={scrollContainerRef} className="... overflow-y-auto">
-    const scrollParent =
-      sectionRef.current?.closest(".overflow-y-auto") ||
-      (document.scrollingElement as HTMLElement) ||
-      window;
-
     const handleScroll = () => {
       const sectionEl = sectionRef.current;
       if (!sectionEl) return;
 
-      const isElement = scrollParent instanceof HTMLElement;
-      const parentRect = isElement
-        ? scrollParent.getBoundingClientRect()
-        : { top: 0, height: window.innerHeight, bottom: window.innerHeight };
+      const viewportHeight = window.innerHeight;
 
       const sRect = sectionEl.getBoundingClientRect();
       const c3 = card3Ref.current;
       const yEnd = c3 ? c3.getBoundingClientRect().bottom : sRect.bottom;
 
       // Start spinning the moment user scrolls towards "About Us"
-      // Start line at viewport bottom (parentRect.top + parentRect.height * 1.05)
-      const startLine = parentRect.top + parentRect.height * 1.05;
-      const totalSpan = yEnd - (sRect.top - parentRect.height * 0.15);
+      // Start line at viewport bottom (slightly below it)
+      const startLine = viewportHeight * 1.05;
+      const totalSpan = yEnd - (sRect.top - viewportHeight * 0.15);
 
       if (totalSpan <= 0) return;
 
@@ -120,8 +110,6 @@ export default function AboutMissionSection() {
       animFrameRef.current = requestAnimationFrame(tick);
     };
 
-    // Attach listeners to both scroll container and window
-    scrollParent.addEventListener("scroll", handleScroll, { passive: true });
     window.addEventListener("scroll", handleScroll, { passive: true });
     window.addEventListener("resize", handleScroll, { passive: true });
 
@@ -130,7 +118,6 @@ export default function AboutMissionSection() {
     animFrameRef.current = requestAnimationFrame(tick);
 
     return () => {
-      scrollParent.removeEventListener("scroll", handleScroll);
       window.removeEventListener("scroll", handleScroll);
       window.removeEventListener("resize", handleScroll);
       if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
@@ -142,7 +129,7 @@ export default function AboutMissionSection() {
   return (
     <section
       ref={sectionRef}
-      className="relative z-10 w-full max-w-6xl mx-auto px-3.5 xs:px-4 sm:px-6 pt-8 xs:pt-10 sm:pt-14 lg:pt-16 pb-16 sm:pb-28 lg:pb-36"
+      className="container-layout section-y"
     >
       {/* 
         ========================================================================
@@ -161,12 +148,12 @@ export default function AboutMissionSection() {
         <div className="lg:hidden space-y-2.5 sm:space-y-3 mb-5 sm:mb-8 text-left">
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 bg-black dark:bg-[var(--brand-primary)]/85 inline-block shrink-0 rounded-none shadow-sm" />
-            <span className="text-[11px] xs:text-xs sm:text-sm font-mono font-bold tracking-widest uppercase text-zinc-800 dark:text-zinc-200">
+            <span className="text-xs sm:text-sm font-mono font-bold tracking-widest uppercase text-zinc-800 dark:text-zinc-200">
               About Us
             </span>
           </div>
 
-          <h2 className="text-2xl xs:text-3xl sm:text-4xl tracking-tight text-zinc-950 dark:text-white select-none leading-tight">
+          <h2 className="text-3xl sm:text-4xl lg:text-[2.75rem] tracking-tight text-zinc-950 dark:text-white leading-[1.12]">
             <span className="font-sans font-extrabold text-zinc-950 dark:text-white">Our </span>
             <span className="font-serif italic font-normal text-[var(--brand-primary)]">Mission</span>
           </h2>
@@ -190,7 +177,7 @@ export default function AboutMissionSection() {
           
           {/* Desktop-only Header Title: "OUR MISSION" */}
           <div className="hidden lg:block w-full text-center mb-6">
-            <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-[38px] tracking-tight text-zinc-950 dark:text-white select-none leading-tight">
+            <h2 className="text-3xl sm:text-4xl lg:text-[2.75rem] tracking-tight text-zinc-950 dark:text-white leading-[1.12]">
               <span className="font-sans font-extrabold text-zinc-950 dark:text-white">Our </span>
               <span className="font-serif italic font-normal text-[var(--brand-primary)]">Mission</span>
             </h2>
@@ -281,7 +268,7 @@ export default function AboutMissionSection() {
                         </span>
                       </div>
 
-                      <p className="text-xs xs:text-sm sm:text-base text-zinc-600 dark:text-zinc-300 leading-relaxed font-normal">
+                      <p className="text-base leading-relaxed text-zinc-600 dark:text-zinc-300">
                         {point.description}
                       </p>
                     </div>

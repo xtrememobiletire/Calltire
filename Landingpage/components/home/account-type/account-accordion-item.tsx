@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
+import Button from "@/components/ui/button";
 import { AccountOption } from "./account-types";
 
 interface AccountAccordionItemProps {
@@ -22,7 +22,7 @@ export default function AccountAccordionItem({
         type="button"
         onClick={onToggle}
         aria-expanded={isOpen}
-        className="w-full min-h-[48px] flex items-center justify-between text-left group focus:outline-none cursor-pointer py-1"
+        className="w-full min-h-[48px] flex items-center justify-between text-left group cursor-pointer py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
       >
         <div className="flex items-center gap-2.5 sm:gap-3">
           <motion.span
@@ -33,7 +33,7 @@ export default function AccountAccordionItem({
             className="w-2 h-2 rounded-none shrink-0"
           />
           <h3
-            className={`text-lg xs:text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight transition-colors duration-300 ${
+            className={`text-xl sm:text-2xl font-bold tracking-tight transition-colors duration-300 ${
               isOpen
                 ? "text-[var(--neutral-dark)]"
                 : "text-zinc-600 dark:text-zinc-400 group-hover:text-[var(--neutral-dark)]"
@@ -52,7 +52,7 @@ export default function AccountAccordionItem({
             color: isOpen ? "#ffffff" : "currentColor",
           }}
           transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-          className="w-8 h-8 sm:w-9 sm:h-9 min-w-[32px] min-h-[32px] rounded-none border flex items-center justify-center shrink-0 cursor-pointer ml-2"
+          className="w-8 h-8 sm:w-9 sm:h-9 min-w-[32px] min-h-[32px] rounded-md border flex items-center justify-center shrink-0 ml-2"
         >
           <svg
             className="w-4 h-4 stroke-[2.2]"
@@ -90,10 +90,10 @@ export default function AccountAccordionItem({
               {/* Optional Subtitle / Membership Benefits Description */}
               {option.subtitle && option.key === "personal" && (
                 <div className="mb-4">
-                  <span className="block text-xs font-bold uppercase tracking-wider text-[var(--brand-primary)] mb-1">
+                  <span className="block text-sm font-semibold text-[var(--brand-primary)] mb-1">
                     Membership Benefits
                   </span>
-                  <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed max-w-md font-normal">
+                  <p className="text-base text-zinc-600 dark:text-zinc-300 leading-relaxed max-w-lg">
                     {option.subtitle}
                   </p>
                 </div>
@@ -104,34 +104,18 @@ export default function AccountAccordionItem({
                 {option.features.map((feature, idx) => (
                   <div
                     key={idx}
-                    className="flex items-start gap-2.5 text-xs sm:text-sm text-zinc-700 dark:text-zinc-300 font-medium"
+                    className="flex items-start gap-3 text-base text-zinc-700 dark:text-zinc-300"
                   >
-                    <span className="w-1.5 h-1.5 rounded-none bg-[var(--brand-primary)] mt-1.5 shrink-0" />
+                    <span className="w-1.5 h-1.5 rounded-none bg-[var(--brand-primary)] mt-2.5 shrink-0" />
                     <span>{feature}</span>
                   </div>
                 ))}
               </div>
 
               {/* Action Button */}
-              <div className="pt-3 sm:pt-4">
-                <Link
-                  href={option.ctaHref}
-                  className="group/cta w-full xs:w-auto inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 rounded-none text-xs sm:text-sm font-bold tracking-wider uppercase bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 hover:bg-[var(--brand-primary)] dark:hover:bg-[var(--brand-primary)] dark:hover:text-white transition-colors duration-200 shadow-sm"
-                >
-                  <span>{option.ctaLabel}</span>
-                  <svg
-                    className="w-4 h-4 stroke-[2.5] transition-transform duration-200 group-hover/cta:translate-x-0.5 group-hover/cta:-translate-y-0.5"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M7 17 17 7" />
-                    <path d="M7 7h10v10" />
-                  </svg>
-                </Link>
-              </div>
+              <Button href={option.ctaHref} arrow className="mt-3 mb-1">
+                {option.ctaLabel}
+              </Button>
 
             </motion.div>
           </motion.div>

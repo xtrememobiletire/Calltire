@@ -1,6 +1,6 @@
 /**
  * Application URL Configuration
- * Direct links and API endpoints for Xtreme Mobile Tire.
+ * Direct links and API endpoints for Call Tire.
  */
 export const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://app.calltire.net";
 export const LOGIN_URL = `${APP_URL}/login`;

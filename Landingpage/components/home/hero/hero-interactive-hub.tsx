@@ -34,10 +34,10 @@ function HubCard({
     >
       {/* Title & Subtitle */}
       <div className="text-center px-0.5">
-        <h4 className="text-xs sm:text-[13px] font-bold text-slate-900 dark:text-white leading-tight tracking-tight">
+        <h4 className="text-sm font-bold text-slate-900 dark:text-white leading-tight tracking-tight">
           {title}
         </h4>
-        <p className="text-[10px] sm:text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5 font-normal leading-tight">
+        <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5 font-normal leading-tight">
           {subtitle}
         </p>
       </div>
@@ -54,26 +54,16 @@ function HubCard({
 
 export default function HeroInteractiveHub() {
   return (
-    <div className="relative w-full max-w-6xl mx-auto px-2.5 xs:px-4 sm:px-6 mt-6 sm:mt-12 mb-8 sm:mb-14">
-      {/* 
-        MAIN SURROUNDING TECH CANVAS BOARD:
-        - Deep obsidian chassis (bg-[#0c0d10])
-        - Subtle rounded-2xl chassis
-        - Micro-grid tech texture with clean white grid lines
-      */}
-      <div className="relative rounded-2xl border border-white/10 bg-[#0c0d10] backdrop-blur-md p-3.5 xs:p-5 sm:p-8 lg:p-10 overflow-hidden shadow-2xl">
-        
-        {/* Subtle Ambient Radial Glow */}
-        <div className="pointer-events-none absolute -right-24 -top-24 w-80 h-80 bg-[var(--brand-primary)]/10 blur-3xl rounded-full" />
-        <div className="pointer-events-none absolute -left-24 -bottom-24 w-80 h-80 bg-white/5 blur-3xl rounded-full" />
+    <section aria-label="What we cover" className="relative w-full overflow-hidden bg-[#0c0d10] py-12 sm:py-16">
+      {/* Fine grid, fading out towards the band edges */}
+      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,#ffffff0f_1px,transparent_1px),linear-gradient(to_bottom,#ffffff0f_1px,transparent_1px)] bg-[size:2rem_2rem] [mask-image:linear-gradient(to_bottom,transparent,black_25%,black_75%,transparent)]" />
 
-        {/* Micro-grid Texture with subtle white lines */}
-        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,#ffffff0f_1px,transparent_1px),linear-gradient(to_bottom,#ffffff0f_1px,transparent_1px)] bg-[size:2rem_2rem]" />
+      <div className="container-layout relative">
 
         {/* ============================================================== */}
         {/* DESKTOP 2-TIER HUB ARCHITECTURE (Percentage coordinates)       */}
         {/* ============================================================== */}
-        <div className="relative h-[580px] hidden lg:block">
+        <div className="relative mx-auto h-[580px] max-w-5xl hidden lg:block">
           {/* Animated Pure White Connecting Circuit Lines Overlay */}
           <CircuitConnectors />
 
@@ -104,10 +94,10 @@ export default function HeroInteractiveHub() {
             >
               {/* Header Title & Subtitle */}
               <div className="text-center px-1">
-                <h4 className="text-xs sm:text-[13px] font-bold text-slate-900 dark:text-white leading-tight tracking-tight">
+                <h4 className="text-sm font-bold text-slate-900 dark:text-white leading-tight tracking-tight">
                   Commercial Fleet Safety
                 </h4>
-                <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5 font-normal leading-tight">
+                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5 font-normal leading-tight">
                   Commercial safety standards & compliance
                 </p>
               </div>
@@ -118,20 +108,20 @@ export default function HeroInteractiveHub() {
                   <svg className="w-3.5 h-3.5 text-slate-700 dark:text-zinc-300 mb-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                   </svg>
-                  <span className="text-[8.5px] font-medium text-slate-700 dark:text-zinc-300 truncate">Safety Protocol</span>
+                  <span className="text-xs font-medium leading-tight text-slate-700 dark:text-zinc-300">Safety Protocol</span>
                 </div>
                 <div className="bg-slate-100/90 dark:bg-white/[0.05] rounded-md border border-slate-200 dark:border-white/10 py-1 px-1.5 flex flex-col items-center justify-center text-center shadow-inner">
                   <svg className="w-3.5 h-3.5 text-slate-700 dark:text-zinc-300 mb-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                   </svg>
-                  <span className="text-[8.5px] font-medium text-slate-700 dark:text-zinc-300 truncate">Master Techs</span>
+                  <span className="text-xs font-medium leading-tight text-slate-700 dark:text-zinc-300">Master Techs</span>
                 </div>
                 <div className="bg-slate-100/90 dark:bg-white/[0.05] rounded-md border border-slate-200 dark:border-white/10 py-1 px-1.5 flex flex-col items-center justify-center text-center shadow-inner">
                   <svg className="w-3.5 h-3.5 text-slate-700 dark:text-zinc-300 mb-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M5 13l4 4L19 7" />
                   </svg>
-                  <span className="text-[8.5px] font-medium text-slate-700 dark:text-zinc-300 truncate">100% Insured</span>
+                  <span className="text-xs font-medium leading-tight text-slate-700 dark:text-zinc-300">100% Insured</span>
                 </div>
               </div>
             </motion.div>
@@ -159,7 +149,7 @@ export default function HeroInteractiveHub() {
           <div className="absolute bottom-6 left-[2.4%] w-[21.5%] max-w-[215px] z-20">
             <HubCard
               title="Emergency Roadside"
-              subtitle="32 min avg response"
+              subtitle="Flats & Blowouts"
               icon={
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
@@ -191,7 +181,7 @@ export default function HeroInteractiveHub() {
         {/* ============================================================== */}
         {/* TABLET & MOBILE RESPONSIVE LAYOUT (Screens < 1024px)            */}
         {/* ============================================================== */}
-        <div className="lg:hidden flex flex-col items-center gap-4 sm:gap-5">
+        <div className="mx-auto max-w-2xl lg:hidden flex flex-col items-center gap-4 sm:gap-5">
           {/* Central Sharp PC Laptop */}
           <div className="w-full max-w-[280px] xs:max-w-[320px]">
             <LaptopMockup />
@@ -201,10 +191,10 @@ export default function HeroInteractiveHub() {
           <div className="w-full">
             <div className="rounded-lg border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#15171e] p-3 xs:p-4 shadow-md dark:shadow-2xl">
               <div className="text-center px-1">
-                <h4 className="text-xs sm:text-[13px] font-bold text-slate-900 dark:text-white leading-tight tracking-tight">
+                <h4 className="text-sm font-bold text-slate-900 dark:text-white leading-tight tracking-tight">
                   Commercial Fleet Safety
                 </h4>
-                <p className="text-[10px] xs:text-[11px] text-slate-500 dark:text-zinc-400 mt-1 font-normal leading-tight">
+                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1 font-normal leading-tight">
                   Commercial safety standards & compliance
                 </p>
               </div>
@@ -213,27 +203,27 @@ export default function HeroInteractiveHub() {
                   <svg className="w-3.5 h-3.5 text-slate-700 dark:text-zinc-300 mb-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                   </svg>
-                  <span className="text-[8px] xs:text-[9px] font-medium text-slate-700 dark:text-zinc-300 truncate">Safety Protocol</span>
+                  <span className="text-xs font-medium leading-tight text-slate-700 dark:text-zinc-300">Safety Protocol</span>
                 </div>
                 <div className="bg-slate-100/90 dark:bg-white/[0.05] rounded-md border border-slate-200 dark:border-white/10 py-1.5 px-1 xs:px-2 flex flex-col items-center justify-center text-center shadow-inner">
                   <svg className="w-3.5 h-3.5 text-slate-700 dark:text-zinc-300 mb-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                   </svg>
-                  <span className="text-[8px] xs:text-[9px] font-medium text-slate-700 dark:text-zinc-300 truncate">Master Techs</span>
+                  <span className="text-xs font-medium leading-tight text-slate-700 dark:text-zinc-300">Master Techs</span>
                 </div>
                 <div className="bg-slate-100/90 dark:bg-white/[0.05] rounded-md border border-slate-200 dark:border-white/10 py-1.5 px-1 xs:px-2 flex flex-col items-center justify-center text-center shadow-inner">
                   <svg className="w-3.5 h-3.5 text-slate-700 dark:text-zinc-300 mb-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M5 13l4 4L19 7" />
                   </svg>
-                  <span className="text-[8px] xs:text-[9px] font-medium text-slate-700 dark:text-zinc-300 truncate">100% Insured</span>
+                  <span className="text-xs font-medium leading-tight text-slate-700 dark:text-zinc-300">100% Insured</span>
                 </div>
               </div>
             </div>
           </div>
 
           {/* 4 Cards in 2-Column Responsive Grid (Pure White) */}
-          <div className="w-full grid grid-cols-1 sm:grid-cols-2 gap-3 xs:gap-3.5">
+          <div className="w-full grid grid-cols-2 gap-3 xs:gap-3.5">
             <HubCard
               title="24/7 Rapid Dispatch"
               subtitle="Active Fleet Units"
@@ -245,7 +235,7 @@ export default function HeroInteractiveHub() {
             />
             <HubCard
               title="Emergency Roadside"
-              subtitle="32 min avg response"
+              subtitle="Flats & Blowouts"
               icon={
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
@@ -274,6 +264,6 @@ export default function HeroInteractiveHub() {
         </div>
 
       </div>
-    </div>
+    </section>
   );
 }

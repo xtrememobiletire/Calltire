@@ -1,247 +1,136 @@
-"use client";
-
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { StatueOfLibertyIcon, CanadaLandmarkIcon } from "./footer/footer-landmark-icons";
 import FooterLargeBranding from "./footer/footer-large-branding";
 import FooterLegal from "./footer/footer-legal";
 
-interface HomeFooterProps {
-  brandName?: string;
-  logoSrc?: string;
-  className?: string;
-}
+const QUICK_LINKS = [
+  { label: "About", href: "/about" },
+  { label: "Services", href: "/services" },
+  { label: "Fleet Solutions", href: "/fleet-solutions" },
+  { label: "Book Now", href: "/booking" },
+];
 
-export default function HomeFooter({
-  brandName = "CALL TIRE Inc.",
-  logoSrc = "/logo.png?v=4",
-  className = "",
-}: HomeFooterProps) {
+const LOCATIONS = [
+  { name: "United States", icon: StatueOfLibertyIcon },
+  { name: "Canada", icon: CanadaLandmarkIcon },
+];
+
+const SOCIAL_LINKS: { label: string; href: string; icon: ReactNode }[] = [
+  {
+    label: "TikTok",
+    href: "https://tiktok.com",
+    icon: (
+      <path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-1.01v8.83c0 2.13-.67 4.24-1.99 5.89-1.57 2-4.04 3.19-6.61 3.27-2.6.09-5.18-.9-7-2.69-1.92-1.89-2.91-4.57-2.73-7.24.19-2.7 1.6-5.18 3.79-6.73 2.06-1.47 4.67-2.03 7.15-1.56.02 1.45.01 2.9.01 4.35-1.46-.37-3.07-.13-4.31.74-1.16.8-1.89 2.19-1.93 3.63-.05 1.5.58 2.97 1.7 3.93 1.1 1 2.65 1.45 4.09 1.18 1.41-.26 2.62-1.28 3.16-2.61.27-.67.4-1.4.4-2.13V.02z" />
+    ),
+  },
+  {
+    label: "Facebook",
+    href: "https://facebook.com",
+    icon: (
+      <path d="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.878v-6.987h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.988C18.343 21.128 22 16.991 22 12z" />
+    ),
+  },
+  {
+    label: "YouTube",
+    href: "https://youtube.com",
+    icon: (
+      <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
+    ),
+  },
+  {
+    label: "Instagram",
+    href: "https://instagram.com",
+    icon: (
+      <g fill="none" stroke="currentColor" strokeWidth="2">
+        <rect x="2" y="2" width="20" height="20" rx="5" />
+        <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+        <path d="M17.5 6.5h.01" />
+      </g>
+    ),
+  },
+];
+
+const COLUMN_TITLE = "text-base font-bold tracking-tight text-white";
+
+export default function HomeFooter() {
   return (
-    /* 
-      ROUNDED FLOATING FOOTER CARD:
-      - Mobile: Full width (w-full), zero bottom margin (mb-0), rounded-b-none (attached flush to bottom).
-      - Desktop/Tablet (sm+): Floating card with side and bottom gaps (w-[calc(100%-3rem)], mb-6, rounded-b-[36px]).
-      - Solid dark black background (bg-black) with border-white/10
-    */
-    <footer id="footer" className={`relative z-10 w-full sm:w-[calc(100%-3rem)] lg:w-[calc(100%-4rem)] mx-auto bg-black text-white border-t sm:border border-white/10 rounded-t-[24px] xs:rounded-t-[28px] sm:rounded-t-[38px] lg:rounded-t-[48px] rounded-b-none sm:rounded-b-[36px] lg:rounded-b-[44px] ${className ? className : "mt-6 sm:mt-8"} pt-8 xs:pt-10 sm:pt-16 pb-0 overflow-hidden shadow-2xl flex flex-col justify-between mb-0 sm:mb-6`}>
-      
-      {/* Unified Width Content Container */}
-      <div className="w-full max-w-6xl mx-auto px-3.5 xs:px-5 sm:px-8 lg:px-12 space-y-8 sm:space-y-12 flex-1">
-        
-        {/* ======================================================== */}
-        {/* 3-COLUMN WIREFRAME BOXED CONTAINER                       */}
-        {/* ======================================================== */}
-        <div className="border border-white/10 rounded-2xl bg-[#0c0d10]/95 backdrop-blur-md shadow-2xl grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-white/10 overflow-hidden">
-          
-          {/* ======================================================== */}
-          {/* COLUMN 1 (LEFT): Logo, Simple Quote & 4 Social Links     */}
-          {/* ======================================================== */}
-          <div className="lg:col-span-5 p-5 xs:p-7 sm:p-9 lg:p-10 flex flex-col justify-between space-y-6 sm:space-y-8">
-            <div className="space-y-4 sm:space-y-5">
-              {/* Logo in sleek dark bordered box - links to home page */}
-              <Link
-                href="/"
-                aria-label="Return to Home"
-                className="inline-flex items-center px-3.5 py-2.5 xs:px-4 xs:py-3 bg-black/80 border border-white/15 rounded-xl shadow-sm hover:border-[var(--brand-primary)] transition-colors group cursor-pointer"
-              >
-                <img
-                  src={logoSrc}
-                  alt={brandName}
-                  loading="eager"
-                  decoding="async"
-                  className="h-10 xs:h-12 sm:h-14 md:h-16 w-auto object-contain transition-transform group-hover:scale-105"
-                />
-              </Link>
-
-              {/* Simple Sans-Serif Quote with Generous Breathing Room */}
-              <p className="font-sans text-xs xs:text-sm sm:text-base text-zinc-300 leading-relaxed max-w-sm font-normal">
-                CALL TIRE Inc. delivers expert mobile tire installation, replacement, and repair across Canada and the USA.
-              </p>
-            </div>
-
-            {/* Social Row: Connect With Us & ONLY 4 SOCIAL ICONS (TikTok, Facebook, YouTube, Instagram) */}
-            <div className="pt-2">
-              <h4 className="font-sans text-xs sm:text-sm font-bold uppercase tracking-wider text-white mb-3 sm:mb-4">
-                Connect With Us
-              </h4>
-              <div className="flex items-center gap-2.5 xs:gap-3 flex-wrap">
-                
-                {/* 1. TikTok */}
-                <a
-                  href="https://tiktok.com"
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label="TikTok"
-                  className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg bg-white/[0.06] hover:bg-white/[0.14] border border-white/15 flex items-center justify-center text-zinc-300 hover:text-[var(--brand-primary)] hover:border-[var(--brand-primary)] transition-colors"
-                >
-                  <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
-                    <path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-1.01v8.83c0 2.13-.67 4.24-1.99 5.89-1.57 2-4.04 3.19-6.61 3.27-2.6.09-5.18-.9-7-2.69-1.92-1.89-2.91-4.57-2.73-7.24.19-2.7 1.6-5.18 3.79-6.73 2.06-1.47 4.67-2.03 7.15-1.56.02 1.45.01 2.9.01 4.35-1.46-.37-3.07-.13-4.31.74-1.16.8-1.89 2.19-1.93 3.63-.05 1.5.58 2.97 1.7 3.93 1.1 1 2.65 1.45 4.09 1.18 1.41-.26 2.62-1.28 3.16-2.61.27-.67.4-1.4.4-2.13V.02z" />
-                  </svg>
-                </a>
-
-                {/* 2. Facebook */}
-                <a
-                  href="https://facebook.com"
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label="Facebook"
-                  className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg bg-white/[0.06] hover:bg-white/[0.14] border border-white/15 flex items-center justify-center text-zinc-300 hover:text-[var(--brand-primary)] hover:border-[var(--brand-primary)] transition-colors"
-                >
-                  <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
-                    <path d="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.878v-6.987h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.988C18.343 21.128 22 16.991 22 12z" />
-                  </svg>
-                </a>
-
-                {/* 3. YouTube */}
-                <a
-                  href="https://youtube.com"
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label="YouTube"
-                  className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg bg-white/[0.06] hover:bg-white/[0.14] border border-white/15 flex items-center justify-center text-zinc-300 hover:text-[var(--brand-primary)] hover:border-[var(--brand-primary)] transition-colors"
-                >
-                  <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
-                    <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
-                  </svg>
-                </a>
-
-                {/* 4. Instagram */}
-                <a
-                  href="https://instagram.com"
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label="Instagram"
-                  className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg bg-white/[0.06] hover:bg-white/[0.14] border border-white/15 flex items-center justify-center text-zinc-300 hover:text-[var(--brand-primary)] hover:border-[var(--brand-primary)] transition-colors"
-                >
-                  <svg className="w-4 h-4 fill-none stroke-current stroke-2" viewBox="0 0 24 24">
-                    <rect x="2" y="2" width="20" height="20" rx="0" />
-                    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-                    <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
-                  </svg>
-                </a>
-
-              </div>
-            </div>
-          </div>
-
-          {/* ======================================================== */}
-          {/* COLUMN 2 (MIDDLE): Quick Links (4 selected links)        */}
-          {/* ======================================================== */}
-          <div className="lg:col-span-3 p-5 xs:p-7 sm:p-9 lg:p-10 flex flex-col justify-start">
-            <div className="mb-5 sm:mb-6">
-              <h3 className="font-sans text-sm xs:text-base sm:text-lg font-bold tracking-tight text-white uppercase">
-                Quick Links
-              </h3>
-              <div className="w-full h-px bg-white/15 mt-2" />
-            </div>
-
-            <ul className="space-y-3 sm:space-y-4 text-xs xs:text-sm sm:text-base font-medium">
-              <li>
-                <Link
-                  href="/about"
-                  className="group inline-flex items-center gap-2.5 text-zinc-300 hover:text-[var(--brand-primary)] transition-colors"
-                >
-                  <span className="w-1.5 h-1.5 rounded-none bg-zinc-500 group-hover:bg-[var(--brand-primary)] transition-colors" />
-                  About
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/services"
-                  className="group inline-flex items-center gap-2.5 text-zinc-300 hover:text-[var(--brand-primary)] transition-colors"
-                >
-                  <span className="w-1.5 h-1.5 rounded-none bg-zinc-500 group-hover:bg-[var(--brand-primary)] transition-colors" />
-                  Services
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/fleet-solutions"
-                  className="group inline-flex items-center gap-2.5 text-zinc-300 hover:text-[var(--brand-primary)] transition-colors"
-                >
-                  <span className="w-1.5 h-1.5 rounded-none bg-zinc-500 group-hover:bg-[var(--brand-primary)] transition-colors" />
-                  Fleet Solutions
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/booking"
-                  className="group inline-flex items-center gap-2.5 text-zinc-300 hover:text-[var(--brand-primary)] transition-colors"
-                >
-                  <span className="w-1.5 h-1.5 rounded-none bg-zinc-500 group-hover:bg-[var(--brand-primary)] transition-colors" />
-                  Book Now
-                </Link>
-              </li>
+    <footer id="footer" className="w-full overflow-hidden bg-black text-white">
+      <div className="container-layout pt-16 sm:pt-20">
+        <div className="grid gap-12 pb-14 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1.2fr] lg:gap-16">
+          <div className="sm:col-span-2 lg:col-span-1">
+            <Link
+              href="/"
+              aria-label="CALL TIRE Inc. home"
+              className="inline-block rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/logo-transparent.png" alt="CALL TIRE Inc." width={560} height={283} className="h-16 w-auto" />
+            </Link>
+            <p className="mt-5 max-w-sm text-base leading-relaxed text-zinc-400">
+              CALL TIRE Inc. delivers expert mobile tire installation, replacement, and repair across Canada and the
+              USA.
+            </p>
+            <ul className="mt-6 flex gap-3">
+              {SOCIAL_LINKS.map((social) => (
+                <li key={social.label}>
+                  <a
+                    href={social.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={social.label}
+                    className="flex size-11 items-center justify-center rounded-md border border-white/20 text-zinc-300 transition-colors hover:border-white hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  >
+                    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 fill-current">
+                      {social.icon}
+                    </svg>
+                  </a>
+                </li>
+              ))}
             </ul>
           </div>
 
-          {/* ======================================================== */}
-          {/* COLUMN 3 (RIGHT): LOCATION & CONTACT                     */}
-          {/* (Embedded country cards with address & B&W icon only)    */}
-          {/* ======================================================== */}
-          <div className="lg:col-span-4 p-4 xs:p-6 sm:p-8 lg:p-9 flex flex-col justify-start">
-            <div className="mb-4 sm:mb-5">
-              <h3 className="font-sans text-sm xs:text-base sm:text-lg font-bold uppercase tracking-wider text-white">
-                LOCATION &amp; CONTACT
-              </h3>
-              <div className="w-full h-px bg-white/15 mt-2" />
-            </div>
+          <nav aria-label="Footer">
+            <h2 className={COLUMN_TITLE}>Quick Links</h2>
+            <ul className="mt-4">
+              {QUICK_LINKS.map((link) => (
+                <li key={link.href}>
+                  <Link
+                    href={link.href}
+                    className="inline-block py-2 text-base text-zinc-400 transition-colors hover:text-white"
+                  >
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
 
-            <div className="space-y-3 sm:space-y-3.5">
-              
-              {/* United States Card */}
-              <div className="group rounded-xl border border-white/10 hover:border-[var(--brand-primary)] bg-white/[0.04] hover:bg-[var(--brand-primary)] p-3.5 xs:p-4 flex items-center justify-between gap-3 transition-all duration-300 cursor-pointer shadow-lg hover:shadow-red-950/40">
-                <div className="space-y-1 min-w-0 flex-1">
-                  <h4 className="text-sm xs:text-base font-bold text-white group-hover:text-black transition-colors font-sans">
-                    United States
-                  </h4>
-                  <div className="pt-1 flex flex-col sm:flex-row sm:flex-wrap items-start sm:items-center gap-x-2 gap-y-1 text-[10px] xs:text-[11px] text-zinc-400 group-hover:text-black font-sans transition-colors">
-                    <a href="mailto:info@calltire.net" className="hover:underline text-zinc-300 group-hover:text-black transition-colors break-all sm:break-normal">
+          <div>
+            <h2 className={COLUMN_TITLE}>Location &amp; Contact</h2>
+            <ul className="mt-5 space-y-5">
+              {LOCATIONS.map(({ name, icon: Icon }) => (
+                <li key={name} className="flex items-center gap-4">
+                  <Icon className="size-10 shrink-0 text-zinc-500" />
+                  <div>
+                    <p className="font-semibold text-white">{name}</p>
+                    <a
+                      href="mailto:info@calltire.net"
+                      className="inline-block py-1 text-zinc-400 transition-colors hover:text-white"
+                    >
                       info@calltire.net
                     </a>
                   </div>
-                </div>
-
-                {/* B&W Line-Art Statue of Liberty Icon: Gray normally, Black on hover */}
-                <div className="shrink-0 p-1 flex items-center justify-center">
-                  <StatueOfLibertyIcon className="w-8 h-8 xs:w-10 xs:h-10 sm:w-11 sm:h-11 text-zinc-400 group-hover:text-black transition-colors" />
-                </div>
-              </div>
-
-              {/* Canada Card */}
-              <div className="group rounded-xl border border-white/10 hover:border-[var(--brand-primary)] bg-white/[0.04] hover:bg-[var(--brand-primary)] p-3.5 xs:p-4 flex items-center justify-between gap-3 transition-all duration-300 cursor-pointer shadow-lg hover:shadow-red-950/40">
-                <div className="space-y-1 min-w-0 flex-1">
-                  <h4 className="text-sm xs:text-base font-bold text-white group-hover:text-black transition-colors font-sans">
-                    Canada
-                  </h4>
-                  <div className="pt-1 flex flex-col sm:flex-row sm:flex-wrap items-start sm:items-center gap-x-2 gap-y-1 text-[10px] xs:text-[11px] text-zinc-400 group-hover:text-black font-sans transition-colors">
-                    <a href="mailto:info@calltire.net" className="hover:underline text-zinc-300 group-hover:text-black transition-colors break-all sm:break-normal">
-                      info@calltire.net
-                    </a>
-                  </div>
-                </div>
-
-                {/* B&W Line-Art Canada Landmark Icon: Gray normally, Black on hover */}
-                <div className="shrink-0 p-1 flex items-center justify-center">
-                  <CanadaLandmarkIcon className="w-8 h-8 xs:w-10 xs:h-10 sm:w-11 sm:h-11 text-zinc-400 group-hover:text-black transition-colors" />
-                </div>
-              </div>
-
-            </div>
+                </li>
+              ))}
+            </ul>
           </div>
-
         </div>
 
-        {/* Legal & Live Dispatch Bar */}
-        <FooterLegal brandName={brandName} logoSrc={logoSrc} />
-
+        <FooterLegal />
       </div>
 
-      {/* ======================================================== */}
-      {/* FULL-WIDTH TWO-TONE BRANDING TEXT                        */}
-      {/* ======================================================== */}
       <FooterLargeBranding brandText="CALL TIRE Inc." />
-
     </footer>
   );
 }

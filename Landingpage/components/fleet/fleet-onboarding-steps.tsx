@@ -3,7 +3,9 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowUpRight, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { Section, SectionHeading } from "@/components/layout/section";
+import Button from "@/components/ui/button";
 
 interface OnboardingStep {
   id: string;
@@ -28,7 +30,7 @@ const ONBOARDING_STEPS: OnboardingStep[] = [
       "Submit your company details to receive your dedicated Fleet Account Code and portal login.",
     ctaText: "Apply for B2B Account",
     ctaHref: "#create-fleet-account",
-    imageSrc: "https://res.cloudinary.com/ebjikx52/image/upload/v1792426881/xtreme/landing/service-mobile-van_jpg.jpg",
+    imageSrc: "https://res.cloudinary.com/ebjikx52/image/upload/v1792426883/xtreme/landing/service-tire-change_jpg.jpg",
     imageAlt: "Commercial Mobile Tire Service Van Workshop",
     badge: "B2B FLEET OPERATIONS",
     telemetryTag: "Dedicated Account Code",
@@ -58,8 +60,8 @@ const ONBOARDING_STEPS: OnboardingStep[] = [
       "Your drivers call us directly when stuck—track live repair status from your portal and pay via consolidated weekly invoices.",
     ctaText: "Explore Live Portal",
     ctaHref: "https://app.calltire.net/login",
-    imageSrc: "https://res.cloudinary.com/ebjikx52/image/upload/v1792426862/xtreme/landing/fleet-semi_jpg.jpg",
-    imageAlt: "Commercial Roadside Semi Truck Dispatch",
+    imageSrc: "/images/semi-truck.jpg",
+    imageAlt: "Black semi truck with a red trailer",
     badge: "LIVE GPS TELEMETRY",
     telemetryTag: "24/7 Roadside Response",
     summaryText:
@@ -84,35 +86,13 @@ export default function FleetOnboardingSteps() {
   };
 
   return (
-    <motion.section
-      initial={{ opacity: 0, y: 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-60px" }}
-      transition={{ duration: 0.5, ease: "easeOut" }}
-      className="w-full py-10 xs:py-14 sm:py-24 lg:py-28 px-3.5 xs:px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto border-t border-zinc-300 dark:border-zinc-800"
-    >
-      {/* Top Header Section matching wireframe */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6 pb-8 sm:pb-16 border-b border-zinc-300 dark:border-zinc-800 mb-8 sm:mb-16">
-        <div>
-          <div className="flex items-center gap-2.5 mb-2 sm:mb-3">
-            <span className="w-2.5 h-2.5 sm:w-3 sm:h-3 bg-black dark:bg-[var(--brand-primary)] inline-block shrink-0 rounded-none shadow-sm" />
-            <span className="text-[11px] xs:text-xs sm:text-sm font-bold tracking-widest uppercase text-zinc-800 dark:text-zinc-200 font-sans">
-              Fleet Solutions
-            </span>
-          </div>
-          <h2 className="text-2xl xs:text-3xl sm:text-4xl md:text-5xl tracking-tight text-zinc-950 dark:text-white leading-[1.12]">
-            <span className="font-sans font-extrabold text-zinc-950 dark:text-white">
-              Get Your Fleet{" "}
-            </span>
-            <span className="font-serif italic font-normal text-[var(--brand-primary)]">
-              Protected
-            </span>
-          </h2>
-        </div>
-        <p className="text-xs xs:text-sm sm:text-base md:text-lg text-zinc-600 dark:text-zinc-400 max-w-md font-normal leading-relaxed">
-          At CALL TIRE Inc., keep your commercial fleet moving 24/7 with live dispatch and zero downtime.
-        </p>
-      </div>
+    <Section>
+      <SectionHeading
+        eyebrow="Fleet Solutions"
+        title="Get Your Fleet"
+        accent="Protected"
+        description="At CALL TIRE Inc., keep your commercial fleet moving 24/7 with live dispatch and zero downtime."
+      />
 
       {/* Main Split Layout: Left Accordion Steps + Right Picture Box */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-start">
@@ -132,19 +112,20 @@ export default function FleetOnboardingSteps() {
               >
                 {/* Active Left Indicator Bar */}
                 {isActive && (
-                  <span className="absolute left-0 top-0 bottom-0 w-1.5 bg-[var(--brand-primary)] shadow-[0_0_10px_rgba(200,16,46,0.5)]" />
+                  <span className="absolute left-0 top-0 bottom-0 w-1.5 bg-[var(--brand-primary)]" />
                 )}
 
                 <button
                   type="button"
                   onClick={() => setActiveStepId(step.id)}
-                  className="w-full p-4 xs:p-6 sm:p-7 text-left flex items-center justify-between gap-3 sm:gap-4 cursor-pointer focus:outline-none min-h-[48px]"
+                  aria-expanded={isActive}
+                  className="w-full p-4 xs:p-6 sm:p-7 text-left flex items-center justify-between gap-3 sm:gap-4 cursor-pointer min-h-[48px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current"
                 >
                   <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
                     <span className="font-mono text-xs sm:text-sm text-zinc-400 dark:text-zinc-500 font-bold shrink-0">
                       {step.stepNumber}
                     </span>
-                    <h3 className="text-sm xs:text-base sm:text-lg lg:text-xl font-bold tracking-tight text-zinc-950 dark:text-white truncate">
+                    <h3 className="text-lg sm:text-xl font-bold tracking-tight text-zinc-950 dark:text-white">
                       {step.title}
                     </h3>
                   </div>
@@ -153,7 +134,7 @@ export default function FleetOnboardingSteps() {
                   <div
                     className={`w-8 h-8 xs:w-9 xs:h-9 rounded-full flex items-center justify-center shrink-0 border transition-all duration-300 cursor-pointer ${
                       isActive
-                        ? "bg-[var(--brand-primary)] text-white border-[var(--brand-primary)] shadow-md shadow-red-950/40 scale-105"
+                        ? "bg-[var(--brand-primary)] text-white border-[var(--brand-primary)]"
                         : "bg-white dark:bg-zinc-900 text-zinc-400 dark:text-zinc-500 border-zinc-300 dark:border-zinc-700 hover:border-zinc-500 hover:text-zinc-900 dark:hover:text-white"
                     }`}
                   >
@@ -177,18 +158,13 @@ export default function FleetOnboardingSteps() {
                       className="overflow-hidden"
                     >
                       <div className="px-4 xs:px-6 pb-6 sm:px-7 sm:pb-8 pt-0 pl-8 xs:pl-12 sm:pl-16 space-y-3 sm:space-y-4">
-                        <p className="text-xs xs:text-sm sm:text-base text-zinc-600 dark:text-zinc-400 leading-relaxed font-normal">
+                        <p className="text-base leading-relaxed text-zinc-600 dark:text-zinc-400">
                           {step.description}
                         </p>
                         <div className="pt-1 sm:pt-2">
-                          <button
-                            type="button"
-                            onClick={() => handleCtaClick(step.id)}
-                            className="w-full xs:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-2.5 bg-zinc-950 dark:bg-white text-white dark:text-black hover:bg-[var(--brand-primary)] dark:hover:bg-[var(--brand-primary)] dark:hover:text-white font-semibold text-xs uppercase tracking-wider transition-all duration-300 rounded-none shadow-sm cursor-pointer group/cta"
-                          >
-                            <span>{step.ctaText}</span>
-                            <ArrowUpRight className="w-3.5 h-3.5 transition-transform group-hover/cta:translate-x-0.5 group-hover/cta:-translate-y-0.5" />
-                          </button>
+                          <Button onClick={() => handleCtaClick(step.id)} arrow>
+                            {step.ctaText}
+                          </Button>
                         </div>
                       </div>
                     </motion.div>
@@ -201,7 +177,7 @@ export default function FleetOnboardingSteps() {
 
         {/* Right Column: Picture Box + Bottom Bordered Text Box (matching Wireframe) */}
         <div className="lg:col-span-6">
-          <div className="relative rounded-lg border border-zinc-300 dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-xl overflow-hidden flex flex-col">
+          <div className="relative flex flex-col overflow-hidden rounded-lg bg-white dark:bg-[#0c0d10]">
             <AnimatePresence mode="wait">
               <motion.div
                 key={activeStep.id}
@@ -227,8 +203,8 @@ export default function FleetOnboardingSteps() {
                 </div>
 
                 {/* Bottom Compartment: Bordered Text Box matching Wireframe (Simple modern font) */}
-                <div className="p-4 xs:p-6 sm:p-8 lg:p-9 border-t border-zinc-300 dark:border-zinc-800 bg-zinc-50/90 dark:bg-white/[0.03] flex items-center justify-center text-center">
-                  <p className="font-sans text-xs xs:text-sm sm:text-base lg:text-lg text-zinc-600 dark:text-zinc-300 leading-relaxed font-normal max-w-lg">
+                <div className="p-6 sm:p-8">
+                  <p className="text-base leading-relaxed text-zinc-600 sm:text-lg dark:text-zinc-300">
                     {activeStep.summaryText}
                   </p>
                 </div>
@@ -237,6 +213,6 @@ export default function FleetOnboardingSteps() {
           </div>
         </div>
       </div>
-    </motion.section>
+    </Section>
   );
 }

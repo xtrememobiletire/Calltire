@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 
-const THEME_KEY = "xtreme_theme";
+const THEME_KEY = "calltire_theme";
 
 export default function ThemeToggle() {
   const [isDark, setIsDark] = useState(false);
@@ -34,7 +34,7 @@ export default function ThemeToggle() {
   };
 
   return (
-    <div className="absolute bottom-4 right-4 sm:bottom-6 sm:right-6 z-40">
+    <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40">
       <button
         type="button"
         onClick={toggleTheme}

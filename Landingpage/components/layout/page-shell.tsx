@@ -1,151 +1,46 @@
 "use client";
 
-import { useRef, ReactNode, useState, useEffect } from "react";
-import { useRouter, usePathname } from "next/navigation";
-import Header from "@/components/home/header";
+import { type ReactNode, useEffect, useState } from "react";
+import { MotionConfig } from "framer-motion";
+import Navbar from "@/components/home/navbar";
 import HomeFooter from "@/components/home/home-footer";
 import ThemeToggle from "@/components/home/theme-toggle";
 
 interface PageShellProps {
   children?: ReactNode;
-  onLogoClick?: () => void;
-  hideNav?: boolean;
+  /** Set when the page opens with a dark hero that runs behind the navbar */
+  heroBehindNav?: boolean;
 }
 
-export default function PageShell({ children, onLogoClick, hideNav: externalHideNav }: PageShellProps) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const [internalHideNav, setInternalHideNav] = useState(false);
+export default function PageShell({ children, heroBehindNav = false }: PageShellProps) {
+  const [hideNav, setHideNav] = useState(false);
 
   useEffect(() => {
-    const container = scrollContainerRef.current;
-    if (!container) return;
-
-    const evaluateNavVisibility = () => {
-      // Find form element or section marked with data-hide-navbar
-      const formEl =
-        document.getElementById("create-fleet-account") ||
-        document.querySelector("[data-hide-navbar='true']");
-
-      // If form doesn't exist on this page, ALWAYS keep navbar visible
-      if (!formEl) {
-        setInternalHideNav(false);
-        return;
-      }
-
-      // Check if user is actively focused inside the form on mobile screens
-      const isInputFocused = formEl.contains(document.activeElement);
-      const isMobile = typeof window !== "undefined" && window.innerWidth < 768;
-
-      // On desktop & laptop viewports, the navbar stays permanently visible.
-      // On mobile screens (<768px), hide only when virtual keyboard is active during input focus.
-      if (isMobile && isInputFocused) {
-        setInternalHideNav(true);
-      } else {
-        setInternalHideNav(false);
-      }
+    // On phones the keyboard leaves little room, so the navbar steps aside while the fleet form is in use
+    const update = () => {
+      const form = document.getElementById("create-fleet-account");
+      setHideNav(window.innerWidth < 768 && !!form?.contains(document.activeElement));
     };
+    const updateAfterBlur = () => setTimeout(update, 50);
 
-    // Evaluate immediately on mount / route change
-    evaluateNavVisibility();
-    const timer = setTimeout(evaluateNavVisibility, 100);
-
-    let rafId: number | null = null;
-    const onScroll = () => {
-      if (rafId) cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(evaluateNavVisibility);
-    };
-
-    container.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll, { passive: true });
-    document.addEventListener("focusin", evaluateNavVisibility);
-    document.addEventListener("focusout", () => {
-      setTimeout(evaluateNavVisibility, 50);
-    });
-
-    // Dual-layer guarantee with IntersectionObserver
-    let observer: IntersectionObserver | null = null;
-    const formEl =
-      document.getElementById("create-fleet-account") ||
-      document.querySelector("[data-hide-navbar='true']");
-
-    if (formEl && typeof IntersectionObserver !== "undefined") {
-      observer = new IntersectionObserver(
-        () => {
-          evaluateNavVisibility();
-        },
-        {
-          root: null,
-          threshold: [0, 0.1, 0.25, 0.5, 0.75, 1],
-        }
-      );
-      observer.observe(formEl);
-    }
-
+    document.addEventListener("focusin", update);
+    document.addEventListener("focusout", updateAfterBlur);
+    window.addEventListener("resize", update);
     return () => {
-      clearTimeout(timer);
-      if (rafId) cancelAnimationFrame(rafId);
-      if (observer) observer.disconnect();
-      container.removeEventListener("scroll", onScroll);
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-      document.removeEventListener("focusin", evaluateNavVisibility);
+      document.removeEventListener("focusin", update);
+      document.removeEventListener("focusout", updateAfterBlur);
+      window.removeEventListener("resize", update);
     };
-  }, [pathname]);
-
-  const activeHideNav = externalHideNav ?? internalHideNav;
-
-  const handleDefaultLogoClick = () => {
-    if (onLogoClick) {
-      onLogoClick();
-    } else if (pathname === "/") {
-      scrollContainerRef.current?.scrollTo({
-        top: 0,
-        behavior: "smooth",
-      });
-    } else {
-      router.push("/");
-    }
-  };
+  }, []);
 
   return (
-    /* 
-      OUTER FRAME VIEWPORT (FIXED BEZEL):
-      - 100vh viewport with overflow-hidden preventing frame drift.
-      - bg-black outer bezel matches the curved navbar notch background.
-      - p-0 sm:p-3 lg:p-4 luxury canvas bezel.
-    */
-    <div className="relative h-screen w-full bg-black p-0 sm:p-3 lg:p-4 flex flex-col justify-start transition-colors selection:bg-[var(--brand-primary)] selection:text-white overflow-hidden">
-      
-      {/* INNER CANVAS CONTAINER (THE CARD: Pure Full Black in Dark Mode) */}
-      <div className="relative z-10 w-full flex-1 h-full min-h-0 bg-[var(--neutral-light)] dark:bg-black text-[var(--neutral-dark)] sm:border sm:border-black/5 sm:dark:border-white/10 rounded-none sm:rounded-[36px] lg:rounded-[44px] overflow-hidden shadow-2xl flex flex-col">
-        
-        {/* CURVED-NOTCH NAVBAR (ANCHORED AT TOP - PERMANENTLY CONSISTENT ACROSS ALL PAGES) */}
-        <div className="absolute top-0 left-0 right-0 z-50 flex justify-center pointer-events-none">
-          <div className="w-full pointer-events-auto">
-            <Header onLogoClick={handleDefaultLogoClick} hide={activeHideNav} />
-          </div>
-        </div>
-
-        {/* SCROLLABLE CONTENT AREA */}
-        <div
-          ref={scrollContainerRef}
-          className="relative z-20 flex-1 w-full h-full overflow-y-auto scroll-smooth pt-20 xs:pt-24 sm:pt-28 lg:pt-32 flex flex-col"
-        >
-          <div className="w-full flex flex-col flex-1">
-            {children}
-            {/* Consistent Home Footer */}
-            <HomeFooter />
-          </div>
-        </div>
-
-        {/* THEME TOGGLE */}
+    <MotionConfig reducedMotion="user">
+      <div className="flex min-h-dvh flex-col bg-[var(--neutral-light)] text-[var(--neutral-dark)] selection:bg-[var(--brand-primary)] selection:text-white">
+        <Navbar overlay={heroBehindNav} hide={hideNav} />
+        <main className={`flex flex-1 flex-col ${heroBehindNav ? "" : "pt-16 lg:pt-20"}`}>{children}</main>
+        <HomeFooter />
         <ThemeToggle />
-
       </div>
-
-    </div>
+    </MotionConfig>
   );
 }

@@ -30,7 +30,7 @@ export default function FooterLargeBranding({
         CALL TIRE Inc.
       </span>
 
-      {/* Desktop & Tablet wordmark: Full "XtremeMobileTire" */}
+      {/* Desktop & Tablet wordmark: full brand text */}
       <span
         className="hidden sm:block w-full text-center font-black tracking-[-0.045em] leading-none whitespace-nowrap select-none translate-y-[16%]"
         style={{

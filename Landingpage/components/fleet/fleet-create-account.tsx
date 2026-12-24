@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import Button from "@/components/ui/button";
 import { LOGIN_URL, API_BASE_URL } from "@/lib/config";
 import {
   Check,
@@ -244,11 +245,10 @@ export default function FleetCreateAccount() {
   return (
     <section
       id="create-fleet-account"
-      data-hide-navbar="true"
-      className="w-full pt-6 xs:pt-8 sm:pt-12 pb-10 sm:pb-16 px-3.5 xs:px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto"
+      className="container-layout section-y"
     >
       {/* Outer Luxury Automotive Container */}
-      <div className="relative border border-white/10 bg-[#0c0d10] rounded-2xl overflow-hidden shadow-2xl">
+      <div className="relative border border-white/10 bg-[#0c0d10] rounded-lg overflow-hidden">
         <div className="grid grid-cols-1 lg:grid-cols-12 min-h-[500px] xs:min-h-[580px] lg:min-h-[640px]">
           {/* ========================================================================
               LEFT COLUMN: High-Resolution Sports Car Background with Centered Title
@@ -266,7 +266,7 @@ export default function FleetCreateAccount() {
 
             {/* Centered Heading in the exact middle of the picture */}
             <div className="relative z-10 w-full max-w-lg mx-auto text-center px-4 flex flex-col items-center justify-center">
-              <h2 className="text-2xl xs:text-3xl sm:text-4xl md:text-5xl lg:text-[46px] font-extrabold uppercase tracking-tight text-white font-sans drop-shadow-[0_4px_32px_rgba(0,0,0,0.95)] leading-[1.12]">
+              <h2 className="text-3xl font-extrabold leading-[1.12] tracking-tight text-white drop-shadow-[0_2px_16px_rgba(0,0,0,0.8)] sm:text-4xl lg:text-[2.75rem]">
                 Create Your
                 <br />
                 Fleet Account
@@ -290,7 +290,7 @@ export default function FleetCreateAccount() {
                       <div className="absolute top-4 xs:top-5 left-4 xs:left-5 right-4 xs:right-5 h-[2px] bg-zinc-800 z-0">
                         {/* Glowing Active Fill */}
                         <div
-                          className="h-full bg-gradient-to-r from-[var(--brand-primary)] to-[var(--brand-secondary)] transition-all duration-300 shadow-[0_0_12px_rgba(200,16,46,0.6)]"
+                          className="h-full bg-[var(--brand-primary)] transition-all duration-300"
                           style={{
                             width: `${((currentStep - 1) / (STEPS.length - 1)) * 100}%`,
                           }}
@@ -312,7 +312,7 @@ export default function FleetCreateAccount() {
                               type="button"
                               onClick={() => handleStepClick(step.id)}
                               disabled={isUpcoming}
-                              className={`w-8 h-8 xs:w-10 xs:h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center font-mono text-[11px] xs:text-xs sm:text-sm transition-all duration-300 ${
+                              className={`w-8 h-8 xs:w-10 xs:h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center font-mono text-xs sm:text-sm transition-all duration-300 ${
                                 isCompleted
                                   ? "bg-zinc-800 text-white border border-zinc-700 shadow-md cursor-pointer hover:border-[var(--brand-primary)] hover:text-white"
                                   : isCurrent
@@ -330,7 +330,7 @@ export default function FleetCreateAccount() {
 
                             {/* Step Title Label */}
                             <span
-                              className={`mt-1.5 xs:mt-2 text-[9px] xs:text-[10px] sm:text-xs font-mono uppercase tracking-wider transition-colors ${
+                              className={`mt-1.5 xs:mt-2 text-xs font-mono uppercase tracking-wider transition-colors ${
                                 isCurrent
                                   ? "text-[var(--brand-primary)] font-bold"
                                   : isCompleted
@@ -460,7 +460,7 @@ export default function FleetCreateAccount() {
                                 <label className="block text-xs sm:text-sm font-medium text-zinc-300 font-sans">
                                   Company Website
                                 </label>
-                                <span className="text-[11px] text-zinc-500 font-sans">Optional</span>
+                                <span className="text-xs text-zinc-500 font-sans">Optional</span>
                               </div>
                               <div className="relative">
                                 <Globe className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -628,7 +628,7 @@ export default function FleetCreateAccount() {
                                 <label className="block text-xs sm:text-sm font-medium text-zinc-300 font-sans">
                                   Billing / Accounts Payable Email
                                 </label>
-                                <span className="text-[11px] text-zinc-500 font-sans">Optional</span>
+                                <span className="text-xs text-zinc-500 font-sans">Optional</span>
                               </div>
                               <div className="relative">
                                 <Mail className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -771,38 +771,27 @@ export default function FleetCreateAccount() {
                         ================================================================== */}
                     <div className="flex flex-col-reverse xs:flex-row items-center justify-between gap-3 xs:gap-0 pt-6 mt-6 border-t border-white/10">
                       {currentStep > 1 ? (
-                        <button
-                          type="button"
-                          onClick={handleBack}
-                          disabled={isSubmitting}
-                          className="w-full xs:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border border-white/15 bg-white/[0.03] hover:bg-white/[0.08] hover:border-white/30 text-zinc-300 hover:text-white text-xs sm:text-sm font-medium transition-all cursor-pointer disabled:opacity-50"
-                        >
+                        <Button variant="light" onClick={handleBack} disabled={isSubmitting} className="w-full xs:w-auto">
                           <ArrowLeft className="w-4 h-4" />
-                          <span>Back</span>
-                        </button>
+                          Back
+                        </Button>
                       ) : (
                         <div />
                       )}
 
-                      <button
-                        type="submit"
-                        disabled={isSubmitting}
-                        className="w-full xs:w-auto min-h-[44px] inline-flex items-center justify-center gap-2.5 px-6 sm:px-10 py-3.5 rounded-lg bg-[var(--brand-primary)] hover:brightness-110 text-white font-bold text-xs sm:text-sm uppercase tracking-wider shadow-lg shadow-red-950/40 active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
+                      <Button type="submit" disabled={isSubmitting} className="w-full xs:w-auto">
                         {isSubmitting ? (
                           <>
                             <Loader2 className="w-4 h-4 animate-spin" />
-                            <span>Submitting Application...</span>
+                            Submitting Application...
                           </>
                         ) : (
                           <>
-                            <span>
-                              {currentStep === 4 ? "Submit Fleet Account" : "Next Step"}
-                            </span>
+                            {currentStep === 4 ? "Submit Fleet Account" : "Next Step"}
                             <ArrowRight className="w-4 h-4" />
                           </>
                         )}
-                      </button>
+                      </Button>
                     </div>
                   </form>
                 </div>
@@ -867,19 +856,12 @@ export default function FleetCreateAccount() {
                   </div>
 
                   <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
-                    <a
-                      href={LOGIN_URL}
-                      className="w-full sm:w-auto inline-flex items-center justify-center px-8 py-3.5 rounded-lg bg-[var(--brand-primary)] hover:brightness-110 text-white font-bold text-xs uppercase tracking-wider transition-all shadow-lg shadow-red-950/40 cursor-pointer"
-                    >
+                    <Button href={LOGIN_URL} className="w-full sm:w-auto">
                       Sign In to Fleet Portal
-                    </a>
-                    <button
-                      type="button"
-                      onClick={handleReset}
-                      className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3.5 rounded-lg border border-white/15 bg-white/[0.03] hover:bg-white/[0.08] text-zinc-300 hover:text-white text-xs font-semibold uppercase tracking-wider transition-all cursor-pointer"
-                    >
+                    </Button>
+                    <Button variant="light" onClick={handleReset} className="w-full sm:w-auto">
                       Register Another Fleet
-                    </button>
+                    </Button>
                   </div>
                 </motion.div>
               )}

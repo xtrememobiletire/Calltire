@@ -70,7 +70,7 @@ export const metadata: Metadata = {
       "Flat tire? We come to you 24/7. Fast on-demand mobile tire repair, replacement, and roadside assistance for cars & fleets.",
     images: [
       {
-        url: "https://res.cloudinary.com/ebjikx52/image/upload/v1792426881/xtreme/landing/service-mobile-van_jpg.jpg",
+        url: "https://res.cloudinary.com/ebjikx52/image/upload/v1792426883/xtreme/landing/service-tire-change_jpg.jpg",
         width: 1200,
         height: 630,
         alt: "CALL TIRE Inc. 24/7 Emergency Service Van",
@@ -83,7 +83,7 @@ export const metadata: Metadata = {
     description:
       "Flat tire? We come to you 24/7. Fast on-demand mobile tire repair, replacement, and roadside assistance for cars & fleets.",
     images: [
-      "https://res.cloudinary.com/ebjikx52/image/upload/v1792426881/xtreme/landing/service-mobile-van_jpg.jpg",
+      "https://res.cloudinary.com/ebjikx52/image/upload/v1792426883/xtreme/landing/service-tire-change_jpg.jpg",
     ],
   },
   robots: {
@@ -110,16 +110,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={cn("font-sans", sans.variable, serif.variable)} suppressHydrationWarning>
+    <html lang="en" data-scroll-behavior="smooth" className={cn("font-sans", sans.variable, serif.variable)} suppressHydrationWarning>
       <head>
-        <link rel="preload" as="image" href="/logo.png?v=4" fetchPriority="high" />
+        <link rel="preload" as="image" href="/logo-transparent.png" fetchPriority="high" />
         <link rel="icon" href="https://res.cloudinary.com/wgstyulb/image/upload/v1795861646/Gemini_Generated_Image_xpfmy4xpfmy4xpfm.jpg" type="image/jpeg" />
         <link rel="shortcut icon" href="https://res.cloudinary.com/wgstyulb/image/upload/v1795861646/Gemini_Generated_Image_xpfmy4xpfmy4xpfm.jpg" />
         <link rel="apple-touch-icon" href="https://res.cloudinary.com/wgstyulb/image/upload/v1795861646/Gemini_Generated_Image_xpfmy4xpfmy4xpfm.jpg" />
         <OrganizationSchema />
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{sessionStorage.removeItem("theme");localStorage.removeItem("theme");var t=sessionStorage.getItem("xtreme_theme");if(t==="dark"){document.documentElement.classList.add("dark");}else{document.documentElement.classList.remove("dark");}}catch(e){}})();`,
+            __html: `(function(){try{sessionStorage.removeItem("theme");localStorage.removeItem("theme");var t=sessionStorage.getItem("calltire_theme");if(t==="dark"){document.documentElement.classList.add("dark");}else{document.documentElement.classList.remove("dark");}}catch(e){}})();`,
           }}
         />
       </head>

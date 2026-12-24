@@ -4,6 +4,8 @@ import React, { useState, useMemo, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
+  ArrowLeft,
+  ArrowRight,
   ChevronLeft,
   ChevronRight,
   ChevronDown,
@@ -19,7 +21,16 @@ import {
   Droplets,
   Sparkles,
 } from "lucide-react";
-
+import Link from "next/link";
+import Button from "@/components/ui/button";
+import {
+  BOOKING_REGIONS,
+  COUNTRY_CODES,
+  detectBookingRegion,
+  parseTime,
+  zonedTimeToDate,
+  type CountryCode,
+} from "@/lib/booking-regions";
 
 export interface BookingCategoryOption {
   id: string;
@@ -108,15 +119,6 @@ export interface BookingModalProps {
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL || "https://api.calltire.net/api";
-
-const TIMEZONES = [
-  { label: "Canada – Toronto (EDT/EST)", value: "America/Toronto" },
-  { label: "Canada – Vancouver (PDT/PST)", value: "America/Vancouver" },
-  { label: "US – New York / Eastern", value: "America/New_York" },
-  { label: "US – Chicago / Central", value: "America/Chicago" },
-  { label: "US – Los Angeles / Pacific", value: "America/Los_Angeles" },
-  { label: "UK – London (GMT/BST)", value: "Europe/London" },
-];
 
 const POPULAR_MAKES = [
   "Ford",
@@ -222,6 +224,7 @@ export default function BookingModal({
   );
   const [todayStartMs, setTodayStartMs] = useState<number | null>(null);
   const [selectedTime, setSelectedTime] = useState<string>("01:30 PM");
+  const [country, setCountry] = useState<CountryCode>("CA");
   const [selectedTimezone, setSelectedTimezone] = useState<string>("America/Toronto");
   const [timeCategory, setTimeCategory] = useState<"morning" | "afternoon" | "evening" | "overnight">("afternoon");
   const [customTime, setCustomTime] = useState<string>("");
@@ -266,6 +269,9 @@ export default function BookingModal({
     setCurrentMonth(new Date(now.getFullYear(), now.getMonth(), 1));
     const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
     setTodayStartMs(startOfToday);
+    const region = detectBookingRegion(Intl.DateTimeFormat().resolvedOptions().timeZone, navigator.language);
+    setCountry(region.country);
+    setSelectedTimezone(region.timezone);
     setFormData((prev) => ({
       ...prev,
       year: prev.year || now.getFullYear().toString(),
@@ -276,6 +282,10 @@ export default function BookingModal({
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [confirmedJobCode, setConfirmedJobCode] = useState<string>("");
+
+  const finalTime = isCustomTime && customTime ? customTime : selectedTime;
+  const isAsap = finalTime.includes("ASAP") || finalTime.includes("Immediate");
+  const timezoneLabel = BOOKING_REGIONS[country].timezones.find((zone) => zone.value === selectedTimezone)?.label;
 
   // Month navigation
   const nextMonth = () => {
@@ -320,6 +330,11 @@ export default function BookingModal({
   });
 
   // Handle form field change
+  const handleCountryChange = (next: CountryCode) => {
+    setCountry(next);
+    setSelectedTimezone(BOOKING_REGIONS[next].timezones[0].value);
+  };
+
   const handleInputChange = (field: string, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
     if (formErrors[field]) {
@@ -359,25 +374,15 @@ export default function BookingModal({
     setSubmitError(null);
 
     try {
-      const isAsap = selectedTime.includes("ASAP") || selectedTime.includes("Immediate");
-      const finalTime = isCustomTime && customTime ? customTime : selectedTime;
 
-      // Construct scheduled timestamp
-      const scheduledDateTime = new Date(selectedDate);
-      if (!isAsap) {
-        const [timePart, meridiem] = finalTime.split(" ");
-        if (timePart && meridiem) {
-          const [rawHours, minutes] = timePart.split(":").map(Number);
-          let hours = rawHours;
-          if (meridiem === "PM" && hours < 12) hours += 12;
-          if (meridiem === "AM" && hours === 12) hours = 0;
-          scheduledDateTime.setHours(hours || 12, minutes || 0, 0, 0);
-        }
-      }
+      // The chosen time is local to the service time zone, not the visitor's device
+      const time = isAsap ? null : parseTime(finalTime);
+      if (!isAsap && !time) throw new Error("Please choose a valid appointment time.");
+      const scheduledDateTime = time ? zonedTimeToDate(selectedDate, time, selectedTimezone) : new Date();
 
       const payload = {
         source: "WEBSITE",
-        countryCode: "CA",
+        countryCode: country,
         urgency: isAsap ? "URGENT" : "STANDARD",
         scheduledFor: scheduledDateTime.toISOString(),
         appointmentDate: scheduledDateTime.toISOString(),
@@ -425,11 +430,11 @@ export default function BookingModal({
         throw new Error(json.message || "Failed to submit booking request");
       }
 
-      const generatedCode = json.data?.jobCode || `PUB-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
-      setConfirmedJobCode(generatedCode);
+      // Only show a ticket number the server actually issued
+      setConfirmedJobCode(json.data?.jobCode ?? "");
       setStep(3); // Advance to Confirmation
     } catch (err: any) {
-      setSubmitError(err.message || "Something went wrong. Please call dispatch directly.");
+      setSubmitError(err.message || "Something went wrong. Please try again or email info@calltire.net.");
     } finally {
       setIsSubmitting(false);
     }
@@ -437,6 +442,8 @@ export default function BookingModal({
 
   const handleReset = () => {
     setStep(1);
+    setIsCustomTime(false);
+    setCustomTime("");
     setSelectedDate(new Date());
     setSelectedTime("01:30 PM");
     setFormData({
@@ -560,7 +567,7 @@ export default function BookingModal({
                         )}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5 text-[10px] font-bold text-zinc-400 uppercase tracking-wider">
+                        <div className="flex items-center gap-1.5 text-xs font-bold text-zinc-400 uppercase tracking-wider">
                           <span>
                             {BOOKING_SERVICE_CATEGORIES.find((c) => c.services.includes(serviceTitle))?.name || "Service Category"}
                           </span>
@@ -591,7 +598,7 @@ export default function BookingModal({
                       >
                         {/* Level 1: Categories Column */}
                         <div className="w-full sm:w-[240px] p-2 bg-zinc-50/70 dark:bg-zinc-900/60 space-y-1 shrink-0">
-                          <div className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+                          <div className="px-2.5 py-1.5 text-xs font-bold uppercase tracking-wider text-zinc-400">
                             Select Category
                           </div>
                           {BOOKING_SERVICE_CATEGORIES.map((cat) => {
@@ -642,11 +649,11 @@ export default function BookingModal({
 
                         {/* Level 2: Sub-Services Column */}
                         <div className="flex-1 p-3 bg-white dark:bg-zinc-900 space-y-1.5">
-                          <div className="px-2 pb-1.5 border-b border-zinc-100 dark:border-zinc-800 text-[10px] font-bold uppercase tracking-wider text-zinc-400 flex items-center justify-between">
+                          <div className="px-2 pb-1.5 border-b border-zinc-100 dark:border-zinc-800 text-xs font-bold uppercase tracking-wider text-zinc-400 flex items-center justify-between">
                             <span>
                               {BOOKING_SERVICE_CATEGORIES.find((c) => c.id === activeCategoryTab)?.name} Services
                             </span>
-                            <span className="text-zinc-400 text-[10px] lowercase font-normal">
+                            <span className="text-zinc-400 text-xs lowercase font-normal">
                               click to select
                             </span>
                           </div>
@@ -770,28 +777,48 @@ export default function BookingModal({
                             }`}
                           >
                             <span>{dayNum}</span>
-                            <span className="text-[9px] font-normal opacity-75">24/7</span>
+                            <span className="text-xs font-normal opacity-75">24/7</span>
                           </button>
                         );
                       })}
                     </div>
 
-                    {/* Timezone Selector */}
-                    <div className="pt-2">
-                      <label className="block text-xs font-semibold text-zinc-500 dark:text-zinc-400 mb-1">
+                    {/* Country and time zone of the service location */}
+                    <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                      <label htmlFor="booking-country" className="block text-xs font-semibold text-zinc-500 dark:text-zinc-400 mb-1">
+                        Country
+                      </label>
+                      <select
+                        id="booking-country"
+                        value={country}
+                        onChange={(e) => handleCountryChange(e.target.value as CountryCode)}
+                        className="w-full px-3 py-2 text-xs font-medium rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-white outline-none focus:border-[var(--brand-primary)]"
+                      >
+                        {COUNTRY_CODES.map((code) => (
+                          <option key={code} value={code}>
+                            {BOOKING_REGIONS[code].label}
+                          </option>
+                        ))}
+                      </select>
+                      </div>
+                      <div>
+                      <label htmlFor="booking-timezone" className="block text-xs font-semibold text-zinc-500 dark:text-zinc-400 mb-1">
                         Time zone
                       </label>
                       <select
+                        id="booking-timezone"
                         value={selectedTimezone}
                         onChange={(e) => setSelectedTimezone(e.target.value)}
                         className="w-full px-3 py-2 text-xs font-medium rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-white outline-none focus:border-[var(--brand-primary)]"
                       >
-                        {TIMEZONES.map((tz) => (
+                        {BOOKING_REGIONS[country].timezones.map((tz) => (
                           <option key={tz.value} value={tz.value}>
                             {tz.label}
                           </option>
                         ))}
                       </select>
+                      </div>
                     </div>
                   </div>
 
@@ -812,7 +839,7 @@ export default function BookingModal({
                               setTimeCategory(period);
                               setIsCustomTime(false);
                             }}
-                            className={`flex-1 py-1.5 capitalize rounded-md transition cursor-pointer text-center text-[11px] ${
+                            className={`flex-1 py-1.5 capitalize rounded-md transition cursor-pointer text-center text-xs ${
                               timeCategory === period && !isCustomTime
                                 ? "bg-white dark:bg-zinc-900 text-zinc-950 dark:text-white shadow-xs font-bold"
                                 : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
@@ -867,7 +894,7 @@ export default function BookingModal({
 
                       {isCustomTime && (
                         <div className="mt-2 p-3 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/50 space-y-2">
-                          <label className="text-[11px] font-bold text-zinc-700 dark:text-zinc-300 block">
+                          <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300 block">
                             Specify Exact Time (24/7):
                           </label>
                           <input
@@ -885,13 +912,10 @@ export default function BookingModal({
 
                     {/* Continue Button to Step 2 */}
                     <div className="pt-3">
-                      <button
-                        type="button"
-                        onClick={() => setStep(2)}
-                        className="w-full py-3 px-6 rounded-lg bg-[var(--brand-primary)] hover:bg-black dark:hover:bg-white dark:hover:text-black text-white font-bold text-sm tracking-wide transition-all duration-300 shadow-md cursor-pointer"
-                      >
-                        Continue to Vehicle & Contact Details →
-                      </button>
+                      <Button onClick={() => setStep(2)} className="h-auto! min-h-12 w-full py-3 whitespace-normal!">
+                        Continue to Vehicle &amp; Contact Details
+                        <ArrowRight className="size-4 shrink-0" />
+                      </Button>
                     </div>
                   </div>
                 </div>
@@ -944,7 +968,7 @@ export default function BookingModal({
                         }`}
                       />
                       {formErrors.firstName && (
-                        <p className="text-[10px] text-red-500 mt-1">{formErrors.firstName}</p>
+                        <p className="text-xs text-red-500 mt-1">{formErrors.firstName}</p>
                       )}
                     </div>
 
@@ -964,7 +988,7 @@ export default function BookingModal({
                         }`}
                       />
                       {formErrors.lastName && (
-                        <p className="text-[10px] text-red-500 mt-1">{formErrors.lastName}</p>
+                        <p className="text-xs text-red-500 mt-1">{formErrors.lastName}</p>
                       )}
                     </div>
 
@@ -984,7 +1008,7 @@ export default function BookingModal({
                         }`}
                       />
                       {formErrors.email && (
-                        <p className="text-[10px] text-red-500 mt-1">{formErrors.email}</p>
+                        <p className="text-xs text-red-500 mt-1">{formErrors.email}</p>
                       )}
                     </div>
 
@@ -994,7 +1018,7 @@ export default function BookingModal({
                       </label>
                       <input
                         type="tel"
-                        placeholder="(905) 000-0000"
+                        placeholder={BOOKING_REGIONS[country].phonePlaceholder}
                         value={formData.phone}
                         onChange={(e) => handleInputChange("phone", e.target.value)}
                         className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border text-xs sm:text-sm text-zinc-900 dark:text-white bg-white dark:bg-zinc-800 outline-none transition ${
@@ -1004,7 +1028,7 @@ export default function BookingModal({
                         }`}
                       />
                       {formErrors.phone && (
-                        <p className="text-[10px] text-red-500 mt-1">{formErrors.phone}</p>
+                        <p className="text-xs text-red-500 mt-1">{formErrors.phone}</p>
                       )}
                     </div>
                   </div>
@@ -1050,7 +1074,7 @@ export default function BookingModal({
                         ))}
                       </datalist>
                       {formErrors.make && (
-                        <p className="text-[10px] text-red-500 mt-1">{formErrors.make}</p>
+                        <p className="text-xs text-red-500 mt-1">{formErrors.make}</p>
                       )}
                     </div>
 
@@ -1070,7 +1094,7 @@ export default function BookingModal({
                         }`}
                       />
                       {formErrors.model && (
-                        <p className="text-[10px] text-red-500 mt-1">{formErrors.model}</p>
+                        <p className="text-xs text-red-500 mt-1">{formErrors.model}</p>
                       )}
                     </div>
 
@@ -1097,7 +1121,7 @@ export default function BookingModal({
                   </label>
                   <input
                     type="text"
-                    placeholder="e.g. 120 Airport Rd, Unit 4, Mississauga, ON or Highway 401 Exit 320"
+                    placeholder={BOOKING_REGIONS[country].addressPlaceholder}
                     value={formData.address}
                     onChange={(e) => handleInputChange("address", e.target.value)}
                     className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border text-xs sm:text-sm text-zinc-900 dark:text-white bg-white dark:bg-zinc-800 outline-none transition ${
@@ -1107,7 +1131,7 @@ export default function BookingModal({
                     }`}
                   />
                   {formErrors.address && (
-                    <p className="text-[10px] text-red-500 mt-1">{formErrors.address}</p>
+                    <p className="text-xs text-red-500 mt-1">{formErrors.address}</p>
                   )}
                 </div>
 
@@ -1130,29 +1154,33 @@ export default function BookingModal({
                   <button
                     type="button"
                     onClick={() => setStep(1)}
-                    className="text-xs font-bold text-zinc-500 hover:text-black dark:hover:text-white transition cursor-pointer"
+                    className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold text-zinc-600 transition-colors hover:text-black dark:text-zinc-400 dark:hover:text-white"
                   >
-                    ← Change Date / Time
+                    <ArrowLeft className="size-4" />
+                    Change Date / Time
                   </button>
 
-                  <button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="w-full sm:w-auto px-8 py-3.5 rounded-lg bg-[var(--brand-primary)] hover:bg-black dark:hover:bg-white dark:hover:text-black text-white font-bold text-sm tracking-wide transition-all duration-300 shadow-md cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
-                  >
+                  <Button type="submit" disabled={isSubmitting} className="w-full sm:w-auto">
                     {isSubmitting ? (
                       <>
                         <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>Submitting Booking...</span>
+                        Submitting Booking...
                       </>
                     ) : (
-                      <span>Confirm Booking</span>
+                      "Confirm Booking"
                     )}
-                  </button>
+                  </Button>
                 </div>
 
-                <p className="text-center text-[11px] text-zinc-400 dark:text-zinc-500">
+                <p className="text-center text-xs text-zinc-400 dark:text-zinc-500">
                   You can cancel or reschedule your appointment anytime before the scheduled time.
+                </p>
+                <p className="text-center text-xs text-zinc-500 dark:text-zinc-400">
+                  See how we use your details in our{" "}
+                  <Link href="/privacy" target="_blank" className="underline hover:text-zinc-900 dark:hover:text-white">
+                    Privacy Policy
+                  </Link>
+                  .
                 </p>
               </form>
             )}
@@ -1169,10 +1197,10 @@ export default function BookingModal({
 
                 <div>
                   <h3 className="text-2xl sm:text-3xl font-extrabold text-zinc-900 dark:text-white tracking-tight">
-                    Appointment Confirmed!
+                    Request Received
                   </h3>
                   <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-1.5 max-w-md mx-auto">
-                    Your booking has been submitted to CALL TIRE Inc. dispatch. You will receive a confirmation email shortly.
+                    Your booking has been submitted to CALL TIRE Inc. dispatch. Our team will contact you shortly to confirm it.
                   </p>
                   {confirmedJobCode && (
                     <div className="inline-block mt-3 px-3 py-1 rounded-full bg-zinc-100 dark:bg-zinc-800 text-xs font-mono font-bold text-zinc-800 dark:text-zinc-200">
@@ -1203,7 +1231,10 @@ export default function BookingModal({
                     <span className="font-bold text-zinc-900 dark:text-white text-right">
                       {formattedSelectedDate}
                       <br />
-                      <span className="text-[var(--brand-primary)] font-extrabold">{selectedTime}</span>
+                      <span className="text-[var(--brand-primary)] font-extrabold">
+                        {finalTime}
+                        {!isAsap && timezoneLabel ? `, ${timezoneLabel}` : ""}
+                      </span>
                     </span>
                   </div>
 
@@ -1238,13 +1269,9 @@ export default function BookingModal({
 
                 {/* Book Another Appointment Button */}
                 <div className="pt-2">
-                  <button
-                    type="button"
-                    onClick={handleReset}
-                    className="w-full sm:w-auto px-8 py-3 rounded-lg border border-zinc-900 dark:border-white bg-transparent hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black text-zinc-900 dark:text-white font-bold text-xs uppercase tracking-wider transition cursor-pointer"
-                  >
+                  <Button variant="secondary" onClick={handleReset} className="w-full sm:w-auto">
                     Book Another Appointment
-                  </button>
+                  </Button>
                 </div>
               </div>
             )}
